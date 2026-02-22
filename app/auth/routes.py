@@ -4,7 +4,12 @@ from . import auth_bp
 from .forms import RegisterForm, LoginForm
 from ..models import User
 from ..extensions import db
+from ..models import Game
 
+@auth_bp.route('/game/<int:game_id>')
+def game_detail(game_id):
+    game = Game.query.get_or_404(game_id)
+    return render_template('auth/game_detail.html', game=game)
 
 @auth_bp.route("/")
 def index():

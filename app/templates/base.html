@@ -1,37 +1,42 @@
 <!DOCTYPE html>
-<html>
+<html lang="ru">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Indie Platform</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="{{ url_for('auth.index') }}" class="logo">🎮 Indie Games</a>
+            <ul class="nav-links">
+                {% if current_user.is_authenticated %}
+                    <li><span>{{ current_user.username }}</span></li>
+                    <li><a href="{{ url_for('auth.logout') }}">Logout</a></li>
+                {% else %}
+                    <li><a href="{{ url_for('auth.login') }}">Login</a></li>
+                    <li><a href="{{ url_for('auth.register') }}">Register</a></li>
+                {% endif %}
+                <li><a href="{{ url_for('admin.admin_login') }}">Admin</a></li>
+            </ul>
+        </div>
+    </nav>
 
-<nav>
-    <a href="{{ url_for('auth.index') }}">Home</a>
+    <main class="container">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for msg in messages %}
+                        <p class="flash">{{ msg }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
 
-    {% if current_user.is_authenticated %}
-        <span>{{ current_user.username }}</span>
-        <a href="{{ url_for('auth.logout') }}">Logout</a>
-    {% else %}
-        <a href="{{ url_for('auth.login') }}">Login</a>
-        <a href="{{ url_for('auth.register') }}">Register</a>
-    {% endif %}
+        {% block content %}{% endblock %}
+    </main>
 
-    <a href="{{ url_for('admin.admin_login') }}">Admin</a>
-</nav>
-
-<hr>
-
-{% with messages = get_flashed_messages() %}
-    {% if messages %}
-        {% for msg in messages %}
-            <p>{{ msg }}</p>
-        {% endfor %}
-    {% endif %}
-{% endwith %}
-
-{% block content %}{% endblock %}
-
-<script src="{{ url_for('static', filename='js/disable_password_actions.js') }}"></script>
-
+    <script src="{{ url_for('static', filename='js/disable_password_actions.js') }}"></script>
 </body>
 </html>
