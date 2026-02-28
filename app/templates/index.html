@@ -1,24 +1,5 @@
 {% extends "base.html" %}
-
 {% block content %}
-<h1 class="page-title">Последние релизы</h1>
-
-<div class="games-grid">
-    {% for game in games %}
-        <div class="game-card">
-            {% if game.image_url %}
-                <img src="{{ game.image_url }}" alt="{{ game.title }}" class="game-image">
-            {% else %}
-                <div class="game-image" style="background: #eee; display: flex; align-items: center; justify-content: center; color: #aaa;">Нет изображения</div>
-            {% endif %}
-            <div class="game-info">
-                <h3 class="game-title">{{ game.title }}</h3>
-                <p class="game-description">{{ game.description[:100] }}{% if game.description|length > 100 %}...{% endif %}</p>
-                <a href="{{ url_for('auth.game_detail', game_id=game.id) }}" class="game-link">Подробнее</a>
-            </div>
-        </div>
-    {% else %}
-        <p>Пока нет игр. Зайдите позже!</p>
-    {% endfor %}
-</div>
+<h1>Welcome to Indie Game Platform</h1>
+<p>Browse and download games.</p>
 {% endblock %}

@@ -1,42 +1,57 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html>
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Indie Platform</title>
+    <title>🎮 PlayZone</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
 </head>
 <body>
-    <nav class="navbar">
-        <div class="container">
-            <a href="{{ url_for('auth.index') }}" class="logo">🎮 Indie Games</a>
-            <ul class="nav-links">
-                {% if current_user.is_authenticated %}
-                    <li><span>{{ current_user.username }}</span></li>
-                    <li><a href="{{ url_for('auth.logout') }}">Logout</a></li>
-                {% else %}
-                    <li><a href="{{ url_for('auth.login') }}">Login</a></li>
-                    <li><a href="{{ url_for('auth.register') }}">Register</a></li>
-                {% endif %}
-                <li><a href="{{ url_for('admin.admin_login') }}">Admin</a></li>
-            </ul>
-        </div>
-    </nav>
 
-    <main class="container">
-        {% with messages = get_flashed_messages() %}
-            {% if messages %}
-                <div class="flash-messages">
-                    {% for msg in messages %}
-                        <p class="flash">{{ msg }}</p>
-                    {% endfor %}
+<header class="navbar">
+    <div class="left">
+        <button class="burger" onclick="toggleMenu()">☰</button>
+        <a href="/" class="logo">🎮 PlayZone</a>
+    </div>
+
+    <div class="right">
+        <button onclick="toggleTheme()">🌗</button>
+
+        {% if current_user.is_authenticated %}
+        <div class="player-profile-wrapper">
+            <button class="profile-btn" onclick="toggleProfile()">
+                <img src="{{ url_for('static', filename='uploads/images/' + current_user.avatar) }}"
+                     class="avatar-mini">
+            </button>
+
+            <div id="playerProfile" class="player-profile">
+                <div class="profile-header">
+                    <img src="{{ url_for('static', filename='uploads/images/' + current_user.avatar) }}"
+                         class="avatar-big">
+                    <div>
+                        <p class="nickname">{{ current_user.username }}</p>
+                        <p class="email">{{ current_user.email }}</p>
+                    </div>
                 </div>
-            {% endif %}
-        {% endwith %}
 
-        {% block content %}{% endblock %}
-    </main>
+                <hr>
 
-    <script src="{{ url_for('static', filename='js/disable_password_actions.js') }}"></script>
+                <a href="{{ url_for('auth.logout') }}">🚪 Выйти</a>
+            </div>
+        </div>
+        {% else %}
+        <a href="/login">🔑 Вход</a>
+        {% endif %}
+    </div>
+</header>
+
+<main>
+    {% block content %}{% endblock %}
+</main>
+
+<footer>
+    <p>2026 г.</p>
+    <p>@wanecu | @foxreddragon</p>
+</footer>
+
 </body>
 </html>

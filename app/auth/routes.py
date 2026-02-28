@@ -1,65 +1,58 @@
-from flask import render_template, redirect, url_for, flash
+from flask import render_template, request, redirect, url_for
 from flask_login import login_user, logout_user, login_required, current_user
+from app.models import User
+from app.extensions import db
+from werkzeug.utils import secure_filename
+import os
+from config import Config
 from . import auth_bp
-from .forms import RegisterForm, LoginForm
-from ..models import User
-from ..extensions import db
-from ..models import Game
-
-@auth_bp.route('/game/<int:game_id>')
-def game_detail(game_id):
-    game = Game.query.get_or_404(game_id)
-    return render_template('auth/game_detail.html', game=game)
-
-@auth_bp.route("/")
-def index():
-    return render_template("index.html")
-
 
 @auth_bp.route("/register", methods=["GET", "POST"])
 def register():
-    if current_user.is_authenticated:
-        return redirect(url_for("auth.index"))
-
-    form = RegisterForm()
-
-    if form.validate_on_submit():
+    if request.method == "POST":
         user = User(
-            username=form.username.data,
-            email=form.email.data
+            username=request.form["username"],
+            email=request.form["email"],
+            role="user",
+            avatar="default.png"
         )
-        user.set_password(form.password.data)
-
+        user.set_password(request.form["password"])
         db.session.add(user)
         db.session.commit()
-
-        flash("Registration successful.")
         return redirect(url_for("auth.login"))
-
-    return render_template("auth/register.html", form=form)
+    return render_template("auth/register.html")
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
-    if current_user.is_authenticated:
-        return redirect(url_for("auth.index"))
-
-    form = LoginForm()
-
-    if form.validate_on_submit():
-        user = User.query.filter_by(email=form.email.data).first()
-
-        if user and user.check_password(form.password.data):
+    if request.method == "POST":
+        user = User.query.filter_by(email=request.form["email"]).first()
+        if user and user.check_password(request.form["password"]):
             login_user(user)
-            return redirect(url_for("auth.index"))
-
-        flash("Invalid credentials.")
-
-    return render_template("auth/login.html", form=form)
+            return redirect("/")
+    return render_template("auth/login.html")
 
 
 @auth_bp.route("/logout")
 @login_required
 def logout():
     logout_user()
-    return redirect(url_for("auth.index"))
+    return redirect("/")
+
+
+@auth_bp.route("/profile", methods=["GET", "POST"])
+@login_required
+def profile():
+    if request.method == "POST":
+        current_user.username = request.form["username"]
+
+        file = request.files.get("avatar")
+        if file:
+            filename = secure_filename(file.filename)
+            path = os.path.join(Config.UPLOAD_FOLDER, "images", filename)
+            file.save(path)
+            current_user.avatar = filename
+
+        db.session.commit()
+
+    return render_template("profile.html")

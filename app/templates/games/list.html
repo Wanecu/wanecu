@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="search-bar">
+<form method="GET">
+<input type="text" name="q" placeholder="🔎 Поиск игр...">
+<button type="submit">Найти</button>
+</form>
+</div>
+
+<div class="games-grid">
+{% for game in games %}
+<div class="game-card">
+<img src="{{ url_for('static', filename='uploads/images/' + game.image) }}">
+<h3>{{ game.title }}</h3>
+<p>👁 {{ game.views }}</p>
+<a href="/game/{{ game.id }}">Подробнее</a>
+</div>
+{% endfor %}
+</div>
+
+{% endblock %}

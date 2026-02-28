@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Загрузить игру</h2>
+<form method="POST" enctype="multipart/form-data">
+    {{ form.hidden_tag() }}
+    <p>
+        {{ form.title.label }}<br>
+        {{ form.title(size=50) }}
+    </p>
+    <p>
+        {{ form.description.label }}<br>
+        {{ form.description(rows=5, cols=50) }}
+    </p>
+    <p>
+        {{ form.cover.label }}<br>
+        {{ form.cover() }}
+    </p>
+    <p>
+        {{ form.game_archive.label }}<br>
+        {{ form.game_archive() }}
+    </p>
+    <p>
+        {{ form.submit() }}
+    </p>
+</form>
+{% endblock %}
