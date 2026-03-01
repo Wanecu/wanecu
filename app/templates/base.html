@@ -6,15 +6,29 @@
     <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
 </head>
 <body>
-
+<div id="flash-container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    {% for category, message in messages %}
+    <div class="flash {{ category }}">{{ message }}</div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+</div>
 <header class="navbar">
     <div class="left">
         <button class="burger" onclick="toggleMenu()">☰</button>
         <a href="/" class="logo">🎮 PlayZone</a>
-    </div>
 
+        <a href="{{ url_for('games.create') }}" class="nav-btn" style="background: light-blue;">
+            ➕ Добавить игру
+        </a>
+    </div>
     <div class="right">
-        <button onclick="toggleTheme()">🌗</button>
+        <label class="theme-switch">
+            <input type="checkbox" id="themeToggle" onchange="toggleTheme()">
+            <span class="slider"></span>
+        </label>
 
         {% if current_user.is_authenticated %}
         <div class="player-profile-wrapper">
@@ -22,7 +36,6 @@
                 <img src="{{ url_for('static', filename='uploads/images/' + current_user.avatar) }}"
                      class="avatar-mini">
             </button>
-
             <div id="playerProfile" class="player-profile">
                 <div class="profile-header">
                     <img src="{{ url_for('static', filename='uploads/images/' + current_user.avatar) }}"
@@ -32,17 +45,21 @@
                         <p class="email">{{ current_user.email }}</p>
                     </div>
                 </div>
-
                 <hr>
-
-                <a href="{{ url_for('auth.logout') }}">🚪 Выйти</a>
+                <a href="{{ url_for('auth.logout') }}">
+                    <button class="nav-btn logout-btn">🚪 Выйти</button>
+                </a>
             </div>
         </div>
         {% else %}
-        <a href="/login">🔑 Вход</a>
+        <a href="{{ url_for('auth.login') }}">
+            <button class="nav-btn login-btn">🔑 Вход</button>
+        </a>
         {% endif %}
     </div>
 </header>
+
+<div id="menuOverlay" onclick="closeMenu()"></div>
 
 <main>
     {% block content %}{% endblock %}

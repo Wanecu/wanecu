@@ -1,11 +1,13 @@
-from flask import render_template, request, redirect, url_for
+from flask import render_template, request, redirect, url_for, flash
 from flask_login import login_user, logout_user, login_required, current_user
+from flask import current_app
 from app.models import User
 from app.extensions import db
 from werkzeug.utils import secure_filename
 import os
 from config import Config
 from . import auth_bp
+
 
 @auth_bp.route("/register", methods=["GET", "POST"])
 def register():
@@ -26,10 +28,22 @@ def register():
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
-        user = User.query.filter_by(email=request.form["email"]).first()
-        if user and user.check_password(request.form["password"]):
-            login_user(user)
-            return redirect("/")
+        email = request.form.get("email")
+        password = request.form.get("password")
+
+        user = User.query.filter_by(email=email).first()
+        if not user:
+            flash("⚠️ Аккаунт с таким email не найден!", "warning")
+            return redirect(url_for("auth.login"))
+
+        if not user.check_password(password):
+            flash("⚠️ Неверный пароль!", "danger")
+            return redirect(url_for("auth.login"))
+
+        login_user(user)
+        flash(f"✅ Добро пожаловать, {user.username}!", "success")
+        return redirect("/")
+
     return render_template("auth/login.html")
 
 

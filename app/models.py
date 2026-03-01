@@ -9,6 +9,7 @@ favorites = db.Table(
     db.Column("game_id", db.Integer, db.ForeignKey("game.id"))
 )
 
+
 class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(64), nullable=False)
@@ -17,6 +18,7 @@ class User(UserMixin, db.Model):
     avatar = db.Column(db.String(128), nullable=False, default="default.png")
     role = db.Column(db.String(20), default="user")
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    downloads = db.Column(db.Integer, default=0)
 
     favorites = db.relationship("Game", secondary=favorites, backref="liked_by")
 
@@ -39,6 +41,7 @@ class Game(db.Model):
     image = db.Column(db.String(200))
     file = db.Column(db.String(200))
     views = db.Column(db.Integer, default=0)
+    downloads = db.Column(db.Integer, default=0)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     author_id = db.Column(db.Integer, db.ForeignKey("user.id"))

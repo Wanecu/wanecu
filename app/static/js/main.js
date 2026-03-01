@@ -18,12 +18,8 @@ document.addEventListener("DOMContentLoaded", () => {
 function toggleTheme() {
     document.body.classList.toggle("dark");
 
-    // Сохраняем выбор
-    if (document.body.classList.contains("dark")) {
-        localStorage.setItem("theme", "dark");
-    } else {
-        localStorage.setItem("theme", "light");
-    }
+    const isDark = document.body.classList.contains("dark");
+    localStorage.setItem("theme", isDark ? "dark" : "light");
 }
 
 function toggleMenu() {
@@ -48,3 +44,12 @@ function toggleProfile() {
     const profile = document.getElementById("playerProfile");
     profile.classList.toggle("open");
 }
+
+window.addEventListener("DOMContentLoaded", () => {
+    const savedTheme = localStorage.getItem("theme");
+
+    if (savedTheme === "dark") {
+        document.body.classList.add("dark");
+        document.getElementById("themeToggle").checked = true;
+    }
+});

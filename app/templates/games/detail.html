@@ -1,22 +1,16 @@
 {% extends "base.html" %}
 {% block content %}
 
-<div class="search-bar">
-<form method="GET">
-<input type="text" name="q" placeholder="🔎 Поиск игр...">
-<button type="submit">Найти</button>
-</form>
-</div>
+<h2>{{ game.title }}</h2>
 
-<div class="games-grid">
-{% for game in games %}
-<div class="game-card">
-<img src="{{ url_for('static', filename='uploads/images/' + game.image) }}">
-<h3>{{ game.title }}</h3>
-<p>👁 {{ game.views }}</p>
-<a href="/game/{{ game.id }}">Подробнее</a>
-</div>
-{% endfor %}
-</div>
+<img src="{{ url_for('static', filename='uploads/images/' + game.image) }}" width="300">
+
+<p>{{ game.description }}</p>
+
+<p>👁 Просмотры: {{ game.views }}</p>
+<p>⬇ Скачивания: {{ game.downloads }}</p>
+<p>Автор: {{ game.author.username }}</p>
+
+<a href="{{ url_for('games.download', id=game.id) }}">Скачать</a>
 
 {% endblock %}

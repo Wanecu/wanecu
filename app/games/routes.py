@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, url_for
+from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
 from app.models import Game
 from app.extensions import db
@@ -6,8 +6,7 @@ from sqlalchemy import or_
 from werkzeug.utils import secure_filename
 import os
 from config import Config
-
-games_bp = Blueprint("games", __name__)
+from . import games_bp
 
 @games_bp.route("/")
 def index():
@@ -25,6 +24,16 @@ def index():
     games = games.order_by(Game.created_at.desc()).all()
     return render_template("index.html", games=games)
 
+@games_bp.route("/download/<int:id>")
+def download(id):
+    game = Game.query.get_or_404(id)
+    game.downloads += 1
+    db.session.commit()
+
+    return redirect(
+        url_for('static', filename='uploads/files/' + game.file)
+    )
+
 
 @games_bp.route("/game/<int:id>")
 def detail(id):
@@ -37,9 +46,6 @@ def detail(id):
 @games_bp.route("/create", methods=["GET", "POST"])
 @login_required
 def create():
-    if current_user.role not in ["developer", "admin"]:
-        return redirect("/")
-
     if request.method == "POST":
         image = request.files["image"]
         file = request.files["file"]
@@ -59,6 +65,7 @@ def create():
         )
         db.session.add(game)
         db.session.commit()
+        flash("Игра успешно загружена!", "success")
         return redirect("/")
 
     return render_template("games/create.html")

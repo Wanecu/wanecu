@@ -1,5 +1,22 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Welcome to Indie Game Platform</h1>
-<p>Browse and download games.</p>
+
+<h1>Игры</h1>
+
+<div class="games-grid">
+{% for game in games %}
+    <div class="game-card">
+        <img src="{{ url_for('static', filename='uploads/images/' + game.image) }}" class="game-cover">
+
+        <h3>{{ game.title }}</h3>
+
+        <p>👁 {{ game.views }} | ⬇ {{ game.downloads }}</p>
+        <p>Автор: {{ game.author.username }}</p>
+
+        <a href="{{ url_for('games.detail', id=game.id) }}">Подробнее</a>
+        <a href="{{ url_for('games.download', id=game.id) }}">Скачать</a>
+    </div>
+{% endfor %}
+</div>
+
 {% endblock %}

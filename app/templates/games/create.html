@@ -1,21 +1,49 @@
 {% extends "base.html" %}
 {% block content %}
-
-<div class="create-game">
-<h2>🕹 Добавить игру</h2>
+<div class="center-content">
+<h2>Загрузить игру</h2>
 
 <form method="POST" enctype="multipart/form-data">
-<input type="text" name="title" placeholder="Название" required>
-<textarea name="description" placeholder="Описание" required></textarea>
+    <input type="text" name="title" placeholder="Название" required><br><br>
 
-<label>Обложка:</label>
-<input type="file" name="image" required>
+    <textarea name="description" placeholder="Описание" required></textarea><br><br>
 
-<label>Файл игры:</label>
-<input type="file" name="file" required>
+    <label>Обложка:</label>
+    <input type="file" name="image" required><br><br>
 
-<button type="submit">Опубликовать</button>
+    <label>ZIP файл:</label>
+    <input type="file" name="file" required><br><br>
+
+    <button type="submit">Загрузить</button>
 </form>
 </div>
 
+<style>
+    .centered {
+        text-align: center;        /* центрирует заголовок и inline-block форму */
+    }
+
+    .centered-form {
+        display: inline-block;      /* форма занимает ширину по содержимому */
+        text-align: left;           /* внутри формы текст и поля прижимаются влево */
+        margin: 0 auto;             /* дополнительная страховка для центрирования */
+    }
+
+    /* Каждое поле и кнопка будут блочными и автоматически центрироваться внутри формы */
+    .centered-form input,
+    .centered-form textarea,
+    .centered-form button {
+        display: block;
+        width: auto;                /* не растягивается */
+        margin: 10px auto;          /* отступы сверху/снизу и автоматические боковые */
+        min-width: 250px;           /* (по желанию) минимальная ширина для удобства */
+    }
+
+    /* Чтобы метки (label) не растягивались, можно тоже задать */
+    .centered-form label {
+        display: block;
+        text-align: left;           /* или оставить как есть */
+        margin-top: 10px;
+    }
+</style>
 {% endblock %}
