@@ -1,16 +1,200 @@
 {% extends "base.html" %}
 {% block content %}
 
-<h2>{{ game.title }}</h2>
+<div class="detail-wrap">
 
-<img src="{{ url_for('static', filename='uploads/images/' + game.image) }}" width="300">
+    <!-- Обложка + основная инфа -->
+    <div class="detail-top">
+        <img src="{{ url_for('static', filename='uploads/images/' + game.image) }}"
+             class="detail-cover">
 
-<p>{{ game.description }}</p>
+        <div class="detail-info">
+            <h1 class="detail-title">{{ game.title }}</h1>
 
-<p>👁 Просмотры: {{ game.views }}</p>
-<p>⬇ Скачивания: {{ game.downloads }}</p>
-<p>Автор: {{ game.author.username }}</p>
+            <div class="detail-meta">
+                <span>📦 v{{ game.version or '1.0.0' }}</span>
+                <span>👁 {{ game.views }}</span>
+                <span>⬇ {{ game.downloads }}</span>
+            </div>
 
-<a href="{{ url_for('games.download', id=game.id) }}">Скачать</a>
+            <p class="detail-author">Автор: <strong>{{ game.author.username }}</strong></p>
+
+            <div class="detail-actions">
+                <a href="{{ url_for('games.download', id=game.id) }}" class="auth-btn" style="display:inline-block;text-align:center;">
+                    ⬇️ Скачать
+                </a>
+
+                {% if current_user.is_authenticated %}
+                <button class="fav-btn {% if is_favorite %}fav-active{% endif %}"
+                        id="favBtn"
+                        onclick="toggleFavorite({{ game.id }})"
+                        title="{% if is_favorite %}Убрать из избранного{% else %}В избранное{% endif %}">
+                    {% if is_favorite %}❤️{% else %}🤍{% endif %}
+                </button>
+                {% endif %}
+
+                {% if current_user.is_authenticated and current_user.id == game.author_id %}
+                <a href="{{ url_for('games.edit', id=game.id) }}" class="auth-btn" style="background:#555;display:inline-block;text-align:center;">
+                    ✏️ Редактировать
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Описание -->
+    <div class="detail-section">
+        <h3>Об игре</h3>
+        <p class="detail-description">{{ game.description }}</p>
+    </div>
+
+    <!-- История версий -->
+    {% if game.versions %}
+    <div class="detail-section">
+        <h3>История версий</h3>
+        {% for v in game.versions | sort(attribute='created_at', reverse=True) %}
+        <div class="version-item">
+            <strong>v{{ v.version }}</strong>
+            <span class="version-date">{{ v.created_at.strftime('%d.%m.%Y') }}</span>
+            {% if v.changelog %}<p>{{ v.changelog }}</p>{% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+</div>
+
+<script>
+function toggleFavorite(gameId) {
+    const btn = document.getElementById('favBtn');
+    fetch(`/favorite/${gameId}`, {
+        method: 'POST',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.is_favorite) {
+            btn.textContent = '❤️';
+            btn.title = 'Убрать из избранного';
+            btn.classList.add('fav-active');
+        } else {
+            btn.textContent = '🤍';
+            btn.title = 'В избранное';
+            btn.classList.remove('fav-active');
+        }
+    });
+}
+</script>
+
+<style>
+.detail-wrap {
+    max-width: 860px;
+    margin: 30px auto;
+    padding: 0 20px;
+}
+
+.detail-top {
+    display: flex;
+    gap: 30px;
+    align-items: flex-start;
+    margin-bottom: 30px;
+}
+
+.detail-cover {
+    width: 260px;
+    height: 200px;
+    object-fit: cover;
+    border-radius: 12px;
+    flex-shrink: 0;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+}
+
+.detail-info {
+    flex: 1;
+}
+
+.detail-title {
+    margin: 0 0 10px 0;
+    font-size: 28px;
+}
+
+.detail-meta {
+    display: flex;
+    gap: 16px;
+    font-size: 14px;
+    opacity: 0.75;
+    margin-bottom: 10px;
+}
+
+.detail-author {
+    margin: 0 0 20px 0;
+    font-size: 15px;
+    opacity: 0.8;
+}
+
+.detail-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.fav-btn {
+    background: none;
+    border: 2px solid #444;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 20px;
+    cursor: pointer;
+    transition: border-color 0.2s, transform 0.1s;
+    line-height: 1;
+}
+
+.fav-btn:hover {
+    border-color: #e63946;
+    transform: scale(1.1);
+}
+
+.fav-btn.fav-active {
+    border-color: #e63946;
+}
+
+.detail-section {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+}
+
+.detail-section h3 {
+    margin: 0 0 12px 0;
+    font-size: 17px;
+}
+
+.detail-description {
+    margin: 0;
+    line-height: 1.7;
+    white-space: pre-wrap;
+}
+
+.version-item {
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+}
+
+.version-item:last-child {
+    border-bottom: none;
+}
+
+.version-date {
+    font-size: 12px;
+    opacity: 0.6;
+    margin-left: 10px;
+}
+</style>
 
 {% endblock %}

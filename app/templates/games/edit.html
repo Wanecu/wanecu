@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="center-content">
+<h2>Редактировать игру</h2>
+ 
+<form method="POST" enctype="multipart/form-data">
+    <input type="text" name="title" value="{{ game.title }}" placeholder="Название" required><br><br>
+ 
+    <textarea name="description" placeholder="Описание" required>{{ game.description }}</textarea><br><br>
+ 
+    <label>Версия:</label>
+    <input type="text" name="version" value="{{ game.version or '1.0.0' }}" placeholder="Например: 1.2.0" required><br><br>
+ 
+    <label>Что изменилось (changelog):</label>
+    <textarea name="changelog" placeholder="Опишите изменения в этой версии..."></textarea><br><br>
+ 
+    <label>Новая обложка (необязательно):</label>
+    <input type="file" name="image"><br><br>
+ 
+    <label>Новый файл игры (необязательно):</label>
+    <input type="file" name="file"><br><br>
+ 
+    <button type="submit">Сохранить</button>
+    <a href="{{ url_for('games.detail', id=game.id) }}">Отмена</a>
+</form>
+</div>
+{% endblock %}

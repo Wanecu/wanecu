@@ -1,26 +1,26 @@
 {% extends "base.html" %}
 {% block content %}
 
-<div class="auth-container">
-<h2>🔑 Вход</h2>
-<!-- Фиксированное сообщение об ошибке -->
-<div id="flash-container">
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-      {% for category, message in messages %}
-        <div class="flash {{ category }}">{{ message }}</div>
-      {% endfor %}
-    {% endif %}
-  {% endwith %}
-</div>
-<form method="POST">
-<input type="email" name="email" placeholder="Email" required>
-<input type="password" name="password" placeholder="Пароль" required>
+<div class="auth-wrap">
+    <div class="auth-box">
+        <h2>🔑 Вход</h2>
 
-<button type="submit">Войти</button>
-</form>
+        <form method="POST" class="auth-form">
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" name="email" placeholder="example@mail.com" required>
+            </div>
 
-<p>Нет аккаунта? <a href="/register">Регистрация</a></p>
+            <div class="form-group">
+                <label>Пароль</label>
+                <input type="password" name="password" placeholder="••••••••" required>
+            </div>
+
+            <button type="submit" class="auth-btn">Войти</button>
+        </form>
+
+        <p class="auth-link">Нет аккаунта? <a href="/register">Регистрация</a></p>
+    </div>
 </div>
 
 {% endblock %}

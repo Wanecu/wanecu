@@ -1,49 +1,78 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="center-content">
-<h2>Загрузить игру</h2>
 
-<form method="POST" enctype="multipart/form-data">
-    <input type="text" name="title" placeholder="Название" required><br><br>
+<div class="auth-wrap">
+    <div class="auth-box" style="max-width: 560px;">
+        <h2>🎮 Загрузить игру</h2>
 
-    <textarea name="description" placeholder="Описание" required></textarea><br><br>
+        <form method="POST" enctype="multipart/form-data" class="auth-form">
 
-    <label>Обложка:</label>
-    <input type="file" name="image" required><br><br>
+            <div class="form-group">
+                <label>Название игры</label>
+                <input type="text" name="title" placeholder="Например: Super Adventure" required>
+            </div>
 
-    <label>ZIP файл:</label>
-    <input type="file" name="file" required><br><br>
+            <div class="form-group">
+                <label>Описание</label>
+                <textarea name="description" placeholder="Расскажите об игре..." required
+                    style="padding:10px 14px;border:1px solid #444;border-radius:8px;background:var(--bg);color:var(--text);font-size:15px;resize:vertical;min-height:100px;width:100%;box-sizing:border-box;font-family:inherit;"></textarea>
+            </div>
 
-    <button type="submit">Загрузить</button>
-</form>
+            <div class="form-group">
+                <label>Версия</label>
+                <input type="text" name="version" placeholder="1.0.0" value="1.0.0">
+            </div>
+
+            <div class="form-group">
+                <label>Обложка (изображение)</label>
+                <div class="file-upload-area" id="imageArea" onclick="document.getElementById('imageInput').click()">
+                    <span id="imageLabel">🖼 Выбрать обложку</span>
+                    <input type="file" name="image" id="imageInput" accept="image/*" required
+                           style="display:none" onchange="updateLabel('imageInput','imageLabel')">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Файл игры (ZIP, RAR, 7z)</label>
+                <div class="file-upload-area" id="fileArea" onclick="document.getElementById('fileInput').click()">
+                    <span id="fileLabel">📦 Выбрать файл</span>
+                    <input type="file" name="file" id="fileInput" required
+                           style="display:none" onchange="updateLabel('fileInput','fileLabel')">
+                </div>
+            </div>
+
+            <button type="submit" class="auth-btn">⬆️ Загрузить игру</button>
+        </form>
+    </div>
 </div>
 
+<script>
+function updateLabel(inputId, labelId) {
+    const input = document.getElementById(inputId);
+    const label = document.getElementById(labelId);
+    if (input.files && input.files[0]) {
+        label.textContent = '✅ ' + input.files[0].name;
+    }
+}
+</script>
+
 <style>
-    .centered {
-        text-align: center;        /* центрирует заголовок и inline-block форму */
-    }
-
-    .centered-form {
-        display: inline-block;      /* форма занимает ширину по содержимому */
-        text-align: left;           /* внутри формы текст и поля прижимаются влево */
-        margin: 0 auto;             /* дополнительная страховка для центрирования */
-    }
-
-    /* Каждое поле и кнопка будут блочными и автоматически центрироваться внутри формы */
-    .centered-form input,
-    .centered-form textarea,
-    .centered-form button {
-        display: block;
-        width: auto;                /* не растягивается */
-        margin: 10px auto;          /* отступы сверху/снизу и автоматические боковые */
-        min-width: 250px;           /* (по желанию) минимальная ширина для удобства */
-    }
-
-    /* Чтобы метки (label) не растягивались, можно тоже задать */
-    .centered-form label {
-        display: block;
-        text-align: left;           /* или оставить как есть */
-        margin-top: 10px;
-    }
+.file-upload-area {
+    padding: 14px;
+    border: 2px dashed #444;
+    border-radius: 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    font-size: 14px;
+    color: var(--text);
+    opacity: 0.8;
+}
+.file-upload-area:hover {
+    border-color: #1e90ff;
+    background: rgba(30,144,255,0.05);
+    opacity: 1;
+}
 </style>
+
 {% endblock %}

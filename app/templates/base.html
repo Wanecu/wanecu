@@ -15,22 +15,73 @@
     {% endif %}
     {% endwith %}
 </div>
+
+<!-- Боковое меню -->
+<div class="side-menu" id="sideMenu">
+    <button onclick="closeMenu()" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--text);margin-bottom:20px;">✕</button>
+
+    {% if admin_logged_in %}
+        <a href="{{ url_for('admin.dashboard') }}">🛡️ Дашборд</a>
+        <a href="{{ url_for('admin.users') }}">👥 Пользователи</a>
+        <a href="{{ url_for('admin.games') }}">🎮 Игры</a>
+        <hr style="border-color:#555;margin:10px 0;">
+        <a href="/">🏠 На сайт</a>
+        <a href="{{ url_for('admin.admin_logout') }}" style="color:#e63946;">🚪 Выйти</a>
+    {% else %}
+        <a href="/">🏠 Главная</a>
+        <a href="{{ url_for('games.create') }}">➕ Добавить игру</a>
+        {% if current_user.is_authenticated %}
+        <a href="{{ url_for('games.favorites') }}">❤️ Избранное</a>
+        <hr style="border-color:#555;margin:10px 0;">
+        <a href="{{ url_for('auth.profile') }}">👤 Профиль</a>
+        <a href="{{ url_for('auth.logout') }}" style="color:#e63946;">🚪 Выйти</a>
+        {% else %}
+        <hr style="border-color:#555;margin:10px 0;">
+        <a href="{{ url_for('auth.login') }}">🔑 Вход</a>
+        <a href="{{ url_for('auth.register') }}">📝 Регистрация</a>
+        {% endif %}
+    {% endif %}
+</div>
+
+<div id="menuOverlay" onclick="closeMenu()"></div>
+
 <header class="navbar">
     <div class="left">
         <button class="burger" onclick="toggleMenu()">☰</button>
         <a href="/" class="logo">🎮 PlayZone</a>
-
-        <a href="{{ url_for('games.create') }}" class="nav-btn" style="background: light-blue;">
-            ➕ Добавить игру
-        </a>
     </div>
+
     <div class="right">
         <label class="theme-switch">
             <input type="checkbox" id="themeToggle" onchange="toggleTheme()">
             <span class="slider"></span>
         </label>
 
-        {% if current_user.is_authenticated %}
+        {% if admin_logged_in %}
+        <div class="player-profile-wrapper">
+            <button class="profile-btn" onclick="toggleProfile()">
+                <span style="font-size:20px;line-height:34px;display:block;width:34px;text-align:center;">🛡️</span>
+            </button>
+            <div id="playerProfile" class="player-profile">
+                <div class="profile-header">
+                    <span style="font-size:40px;">🛡️</span>
+                    <div>
+                        <p class="nickname">{{ admin_login_name }}</p>
+                        <p class="email" style="color:#e63946;">Администратор</p>
+                    </div>
+                </div>
+                <hr>
+                <a href="{{ url_for('admin.dashboard') }}">⚙️ Панель управления</a>
+                <a href="{{ url_for('admin.users') }}">👥 Пользователи</a>
+                <a href="{{ url_for('admin.games') }}">🎮 Игры</a>
+                <hr>
+                <a href="{{ url_for('admin.admin_logout') }}">
+                    <button class="nav-btn logout-btn">🚪 Выйти</button>
+                </a>
+            </div>
+        </div>
+
+        {% elif current_user.is_authenticated %}
         <div class="player-profile-wrapper">
             <button class="profile-btn" onclick="toggleProfile()">
                 <img src="{{ url_for('static', filename='uploads/images/' + current_user.avatar) }}"
@@ -46,20 +97,36 @@
                     </div>
                 </div>
                 <hr>
+                <a href="{{ url_for('auth.profile') }}">👤 Профиль</a>
+                <a href="{{ url_for('games.favorites') }}">❤️ Избранное</a>
+                <hr>
                 <a href="{{ url_for('auth.logout') }}">
                     <button class="nav-btn logout-btn">🚪 Выйти</button>
                 </a>
             </div>
         </div>
+
         {% else %}
         <a href="{{ url_for('auth.login') }}">
             <button class="nav-btn login-btn">🔑 Вход</button>
+        </a>
+        <a href="{{ url_for('auth.register') }}">
+            <button class="nav-btn">📝 Регистрация</button>
         </a>
         {% endif %}
     </div>
 </header>
 
-<div id="menuOverlay" onclick="closeMenu()"></div>
+<!-- Баннер бана -->
+{% if current_user.is_authenticated and current_user.is_banned %}
+<div class="status-banner ban-banner">
+    🔨 Ваш аккаунт заблокирован администратором. Большинство действий на сайте недоступны.
+</div>
+{% elif current_user.is_authenticated and current_user.warnings and current_user.warnings > 0 %}
+<div class="status-banner warn-banner">
+    ⚠️ У вас {{ current_user.warnings }} предупреждение{% if current_user.warnings > 1 %}й{% endif %} от администратора. Пожалуйста, соблюдайте правила сайта.
+</div>
+{% endif %}
 
 <main>
     {% block content %}{% endblock %}

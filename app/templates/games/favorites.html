@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h1>❤️ Избранное</h1>
+
+{% if games %}
+<div class="games-grid">
+{% for game in games %}
+    <div class="game-card">
+        <img src="{{ url_for('static', filename='uploads/images/' + game.image) }}" class="game-cover">
+
+        <h3>{{ game.title }}</h3>
+        <p>📦 v{{ game.version or '1.0.0' }}</p>
+        <p>👁 {{ game.views }} | ⬇ {{ game.downloads }}</p>
+        <p>Автор: {{ game.author.username }}</p>
+
+        <div class="card-actions">
+            <a href="{{ url_for('games.detail', id=game.id) }}">Подробнее</a>
+            <a href="{{ url_for('games.download', id=game.id) }}">Скачать</a>
+            <a href="{{ url_for('games.favorite', id=game.id) }}" title="Убрать из избранного">❤️</a>
+        </div>
+    </div>
+{% endfor %}
+</div>
+{% else %}
+<p>Вы ещё не добавили игры в избранное.</p>
+<a href="/">← На главную</a>
+{% endif %}
+
+{% endblock %}

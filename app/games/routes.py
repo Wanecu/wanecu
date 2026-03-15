@@ -1,6 +1,6 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask import render_template, request, redirect, url_for, flash, jsonify
 from flask_login import login_required, current_user
-from app.models import Game
+from app.models import Game, GameVersion
 from app.extensions import db
 from sqlalchemy import or_
 from werkzeug.utils import secure_filename
@@ -8,9 +8,12 @@ import os
 from config import Config
 from . import games_bp
 
+
 @games_bp.route("/")
 def index():
-    query = request.args.get("q")
+    query = request.args.get("q", "").strip()
+    sort = request.args.get("sort", "newest")
+
     games = Game.query
 
     if query:
@@ -21,18 +24,34 @@ def index():
             )
         )
 
-    games = games.order_by(Game.created_at.desc()).all()
-    return render_template("index.html", games=games)
+    if sort == "popular":
+        games = games.order_by(Game.views.desc())
+    elif sort == "downloads":
+        games = games.order_by(Game.downloads.desc())
+    else:
+        games = games.order_by(Game.created_at.desc())
+
+    games = games.all()
+
+    favorite_ids = []
+    if current_user.is_authenticated:
+        favorite_ids = [g.id for g in current_user.favorites]
+
+    return render_template(
+        "index.html",
+        games=games,
+        query=query,
+        sort=sort,
+        favorite_ids=favorite_ids
+    )
+
 
 @games_bp.route("/download/<int:id>")
 def download(id):
     game = Game.query.get_or_404(id)
     game.downloads += 1
     db.session.commit()
-
-    return redirect(
-        url_for('static', filename='uploads/files/' + game.file)
-    )
+    return redirect(url_for('static', filename='uploads/files/' + game.file))
 
 
 @games_bp.route("/game/<int:id>")
@@ -40,12 +59,22 @@ def detail(id):
     game = Game.query.get_or_404(id)
     game.views += 1
     db.session.commit()
-    return render_template("games/detail.html", game=game)
+
+    is_favorite = False
+    if current_user.is_authenticated:
+        is_favorite = game in current_user.favorites
+
+    return render_template("games/detail.html", game=game, is_favorite=is_favorite)
 
 
 @games_bp.route("/create", methods=["GET", "POST"])
 @login_required
 def create():
+    # Заблокированный не может выкладывать игры
+    if current_user.is_banned:
+        flash("🔨 Ваш аккаунт заблокирован. Выкладывание игр недоступно.", "danger")
+        return redirect("/")
+
     if request.method == "POST":
         image = request.files["image"]
         file = request.files["file"]
@@ -61,25 +90,99 @@ def create():
             description=request.form["description"],
             image=image_name,
             file=file_name,
+            version=request.form.get("version", "1.0.0"),
             author=current_user
         )
         db.session.add(game)
         db.session.commit()
-        flash("Игра успешно загружена!", "success")
+        flash("✅ Игра успешно загружена!", "success")
         return redirect("/")
 
     return render_template("games/create.html")
 
 
-@games_bp.route("/favorite/<int:id>")
+@games_bp.route("/favorite/<int:id>", methods=["POST"])
 @login_required
 def favorite(id):
+    # Заблокированный не может добавлять в избранное
+    if current_user.is_banned:
+        if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            return jsonify({"error": "banned"}), 403
+        flash("🔨 Ваш аккаунт заблокирован.", "danger")
+        return redirect(url_for("games.detail", id=id))
+
     game = Game.query.get_or_404(id)
 
     if game in current_user.favorites:
         current_user.favorites.remove(game)
+        is_favorite = False
     else:
         current_user.favorites.append(game)
+        is_favorite = True
 
     db.session.commit()
+
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return jsonify({"is_favorite": is_favorite})
+
     return redirect(url_for("games.detail", id=id))
+
+
+@games_bp.route("/favorites")
+@login_required
+def favorites():
+    games = current_user.favorites
+    favorite_ids = [g.id for g in games]
+    return render_template("games/favorites.html", games=games, favorite_ids=favorite_ids)
+
+
+@games_bp.route("/game/<int:id>/edit", methods=["GET", "POST"])
+@login_required
+def edit(id):
+    # Заблокированный не может редактировать
+    if current_user.is_banned:
+        flash("🔨 Ваш аккаунт заблокирован. Редактирование недоступно.", "danger")
+        return redirect(url_for("games.detail", id=id))
+
+    game = Game.query.get_or_404(id)
+
+    if game.author_id != current_user.id:
+        flash("У вас нет прав редактировать эту игру.", "danger")
+        return redirect(url_for("games.detail", id=id))
+
+    if request.method == "POST":
+        game.title = request.form["title"]
+        game.description = request.form["description"]
+        new_version = request.form.get("version", "").strip()
+        changelog = request.form.get("changelog", "").strip()
+
+        image = request.files.get("image")
+        if image and image.filename:
+            image_name = secure_filename(image.filename)
+            image.save(os.path.join(Config.UPLOAD_FOLDER, "images", image_name))
+            game.image = image_name
+
+        file = request.files.get("file")
+        new_file_name = game.file
+        if file and file.filename:
+            new_file_name = secure_filename(file.filename)
+            file.save(os.path.join(Config.UPLOAD_FOLDER, "files", new_file_name))
+
+        if new_version and new_version != game.version:
+            version_record = GameVersion(
+                game_id=game.id,
+                version=game.version,
+                changelog=changelog,
+                file=game.file
+            )
+            db.session.add(version_record)
+            game.version = new_version
+
+        if file and file.filename:
+            game.file = new_file_name
+
+        db.session.commit()
+        flash("✅ Игра успешно обновлена!", "success")
+        return redirect(url_for("games.detail", id=id))
+
+    return render_template("games/edit.html", game=game)

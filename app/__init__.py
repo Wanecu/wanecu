@@ -1,8 +1,9 @@
-from flask import Flask, render_template
+from flask import Flask
 from config import Config
 from .extensions import db, login_manager, migrate
 from .auth import auth_bp
 from .games import games_bp
+from .admin import admin_bp
 
 
 def create_app():
@@ -18,10 +19,7 @@ def create_app():
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(games_bp)
-
-    @app.route("/")
-    def index():
-        return render_template("index.html")
+    app.register_blueprint(admin_bp)
 
     return app
 
