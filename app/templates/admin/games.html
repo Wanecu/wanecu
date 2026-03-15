@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="admin-wrap">
+
+    <div class="admin-header">
+        <h2>🎮 Игры</h2>
+        <div class="admin-nav">
+            <a href="{{ url_for('admin.dashboard') }}" class="admin-nav-btn">← Дашборд</a>
+            <a href="{{ url_for('admin.users') }}" class="admin-nav-btn">👥 Пользователи</a>
+            <a href="{{ url_for('admin.admin_logout') }}" class="admin-nav-btn danger">🚪 Выйти</a>
+        </div>
+    </div>
+
+    <div class="admin-games-grid">
+    {% for game in games %}
+        <div class="admin-game-card">
+            <img src="{{ url_for('static', filename='uploads/images/' + game.image) }}"
+                 class="admin-game-cover"
+                 onclick="location.href='{{ url_for('games.detail', id=game.id) }}'">
+
+            <div class="admin-game-body">
+                <div class="admin-game-title">{{ game.title }}</div>
+                <div class="admin-game-meta">
+                    <span>📦 v{{ game.version or '1.0.0' }}</span>
+                    <span>👁 {{ game.views }}</span>
+                    <span>⬇ {{ game.downloads }}</span>
+                </div>
+                <div class="admin-game-author">{{ game.author.username }} · {{ game.created_at.strftime('%d.%m.%Y') }}</div>
+
+                <div class="admin-game-actions">
+                    <a href="{{ url_for('games.detail', id=game.id) }}" class="act-btn-link">👁 Просмотр</a>
+                    <form method="POST" action="{{ url_for('admin.delete_game', id=game.id) }}"
+                          onsubmit="return confirm('Удалить игру «{{ game.title }}»?')" style="display:inline;">
+                        <button type="submit" class="act-btn delete">🗑 Удалить</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+    </div>
+
+</div>
+
+<style>
+.admin-wrap { max-width: 1100px; margin: 0 auto; padding: 24px 20px; }
+.admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+.admin-header h2 { margin: 0; }
+.admin-nav { display: flex; gap: 10px; flex-wrap: wrap; }
+.admin-nav-btn { padding: 8px 16px; background: var(--card); border: 1px solid #444; border-radius: 8px; font-size: 14px; text-decoration: none; color: var(--text); transition: background 0.2s; }
+.admin-nav-btn:hover { background: #1e90ff; color: white; border-color: #1e90ff; text-decoration: none; }
+.admin-nav-btn.danger:hover { background: #e63946; border-color: #e63946; }
+
+.admin-games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.admin-game-card { background: var(--card); border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.admin-game-cover { width: 100%; height: 140px; object-fit: cover; display: block; cursor: pointer; transition: opacity 0.2s; }
+.admin-game-cover:hover { opacity: 0.85; }
+.admin-game-body { padding: 12px; }
+.admin-game-title { font-size: 15px; font-weight: bold; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.admin-game-meta { display: flex; gap: 10px; font-size: 12px; opacity: 0.65; margin-bottom: 4px; }
+.admin-game-author { font-size: 12px; opacity: 0.5; margin-bottom: 10px; }
+.admin-game-actions { display: flex; gap: 8px; align-items: center; }
+.act-btn-link { padding: 5px 10px; background: #1e90ff; color: white; border-radius: 6px; font-size: 13px; text-decoration: none; transition: background 0.2s; }
+.act-btn-link:hover { background: #0d6efd; text-decoration: none; }
+.act-btn.delete { background: none; border: 1px solid #e63946; color: #e63946; border-radius: 6px; padding: 5px 10px; font-size: 13px; cursor: pointer; transition: background 0.2s; }
+.act-btn.delete:hover { background: rgba(230,57,70,0.15); }
+</style>
+
+{% endblock %}

@@ -1,49 +1,134 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="center-content">
-<h2>Загрузить игру</h2>
 
-<form method="POST" enctype="multipart/form-data">
-    <input type="text" name="title" placeholder="Название" required><br><br>
+<div class="auth-wrap">
+    <div class="auth-box" style="max-width: 560px;">
+        <h2>🎮 Загрузить игру</h2>
 
-    <textarea name="description" placeholder="Описание" required></textarea><br><br>
+        <form method="POST" enctype="multipart/form-data" class="auth-form">
 
-    <label>Обложка:</label>
-    <input type="file" name="image" required><br><br>
+            <div class="form-group">
+                <label>Название игры</label>
+                <input type="text" name="title" placeholder="Например: Super Adventure" required>
+            </div>
 
-    <label>ZIP файл:</label>
-    <input type="file" name="file" required><br><br>
+            <div class="form-group">
+                <label>Описание</label>
+                <textarea name="description" placeholder="Расскажите об игре..." required
+                    style="padding:10px 14px;border:1px solid #444;border-radius:8px;background:var(--bg);color:var(--text);font-size:15px;resize:vertical;min-height:100px;width:100%;box-sizing:border-box;font-family:inherit;"></textarea>
+            </div>
 
-    <button type="submit">Загрузить</button>
-</form>
+            <div class="form-group">
+                <label>Версия</label>
+                <input type="text" name="version" placeholder="1.0.0" value="1.0.0">
+            </div>
+
+            <div class="form-group">
+                <label>Жанры <span style="opacity:0.5;">(можно выбрать несколько)</span></label>
+                <div class="genre-grid">
+                    {% for genre in all_genres %}
+                    <label class="genre-chip">
+                        <input type="checkbox" name="genres" value="{{ genre.id }}">
+                        <span>{{ genre.name }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Обложка (jpg, png, gif, webp)</label>
+                <div class="file-upload-area" onclick="document.getElementById('imageInput').click()">
+                    <span id="imageLabel">🖼 Выбрать обложку</span>
+                    <input type="file" name="image" id="imageInput"
+                           accept=".jpg,.jpeg,.png,.gif,.webp"
+                           required style="display:none"
+                           onchange="updateLabel('imageInput', 'imageLabel', true)">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Файл игры <span style="opacity:0.6;">(только ZIP, RAR, 7z)</span></label>
+                <div class="file-upload-area" onclick="document.getElementById('fileInput').click()">
+                    <span id="fileLabel">📦 Выбрать архив</span>
+                    <input type="file" name="file" id="fileInput"
+                           accept=".zip,.rar,.7z"
+                           required style="display:none"
+                           onchange="updateLabel('fileInput', 'fileLabel', false)">
+                </div>
+                <span style="font-size:12px;opacity:0.5;margin-top:4px;display:block;">Поддерживаются: .zip, .rar, .7z</span>
+            </div>
+
+            <button type="submit" class="auth-btn">⬆️ Загрузить игру</button>
+        </form>
+    </div>
 </div>
 
+<script>
+const ALLOWED_GAME = ["zip", "rar", "7z"];
+const ALLOWED_IMAGE = ["jpg", "jpeg", "png", "gif", "webp"];
+
+function updateLabel(inputId, labelId, isImage) {
+    const input = document.getElementById(inputId);
+    const label = document.getElementById(labelId);
+    const area = input.closest('.file-upload-area');
+    if (!input.files || !input.files[0]) return;
+    const file = input.files[0];
+    const ext = file.name.split('.').pop().toLowerCase();
+    const allowed = isImage ? ALLOWED_IMAGE : ALLOWED_GAME;
+    if (!allowed.includes(ext)) {
+        label.textContent = isImage ? '❌ Только изображения: jpg, png, gif, webp' : '❌ Только архивы: zip, rar, 7z';
+        area.style.borderColor = '#e63946';
+        input.value = '';
+        return;
+    }
+    label.textContent = '✅ ' + file.name;
+    area.style.borderColor = '#28a745';
+}
+</script>
+
 <style>
-    .centered {
-        text-align: center;        /* центрирует заголовок и inline-block форму */
-    }
-
-    .centered-form {
-        display: inline-block;      /* форма занимает ширину по содержимому */
-        text-align: left;           /* внутри формы текст и поля прижимаются влево */
-        margin: 0 auto;             /* дополнительная страховка для центрирования */
-    }
-
-    /* Каждое поле и кнопка будут блочными и автоматически центрироваться внутри формы */
-    .centered-form input,
-    .centered-form textarea,
-    .centered-form button {
-        display: block;
-        width: auto;                /* не растягивается */
-        margin: 10px auto;          /* отступы сверху/снизу и автоматические боковые */
-        min-width: 250px;           /* (по желанию) минимальная ширина для удобства */
-    }
-
-    /* Чтобы метки (label) не растягивались, можно тоже задать */
-    .centered-form label {
-        display: block;
-        text-align: left;           /* или оставить как есть */
-        margin-top: 10px;
-    }
+.file-upload-area {
+    padding: 14px;
+    border: 2px dashed #444;
+    border-radius: 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    font-size: 14px;
+    color: var(--text);
+    opacity: 0.8;
+}
+.file-upload-area:hover {
+    border-color: #1e90ff;
+    background: rgba(30,144,255,0.05);
+    opacity: 1;
+}
+.genre-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.genre-chip input[type="checkbox"] {
+    display: none;
+}
+.genre-chip span {
+    display: inline-block;
+    padding: 5px 12px;
+    border: 1px solid #444;
+    border-radius: 20px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
+    user-select: none;
+}
+.genre-chip input:checked + span {
+    background: #1e90ff;
+    border-color: #1e90ff;
+    color: white;
+}
+.genre-chip span:hover {
+    border-color: #1e90ff;
+}
 </style>
+
 {% endblock %}

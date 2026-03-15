@@ -9,6 +9,26 @@ favorites = db.Table(
     db.Column("game_id", db.Integer, db.ForeignKey("game.id"))
 )
 
+game_genres = db.Table(
+    "game_genres",
+    db.Column("game_id", db.Integer, db.ForeignKey("game.id")),
+    db.Column("genre_id", db.Integer, db.ForeignKey("genre.id"))
+)
+
+
+class AdminAccount(db.Model):
+    __tablename__ = "admin_accounts"
+    id = db.Column(db.Integer, primary_key=True)
+    login = db.Column(db.String(64), unique=True, nullable=False)
+    password_hash = db.Column(db.String(256), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def set_password(self, password):
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password):
+        return check_password_hash(self.password_hash, password)
+
 
 class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -19,6 +39,8 @@ class User(UserMixin, db.Model):
     role = db.Column(db.String(20), default="user")
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     downloads = db.Column(db.Integer, default=0)
+    is_banned = db.Column(db.Boolean, default=False)
+    warnings = db.Column(db.Integer, default=0)
 
     favorites = db.relationship("Game", secondary=favorites, backref="liked_by")
 
@@ -28,21 +50,46 @@ class User(UserMixin, db.Model):
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
 
+    def get_id(self):
+        return str(self.id)
+
 
 @login_manager.user_loader
 def load_user(user_id):
     return User.query.get(int(user_id))
 
 
+class Genre(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(64), unique=True, nullable=False)
+    slug = db.Column(db.String(64), unique=True, nullable=False)
+
+    def __repr__(self):
+        return f"<Genre {self.name}>"
+
+
 class Game(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    title = db.Column(db.String(200))
+    title = db.Column(db.String(200), index=True)
     description = db.Column(db.Text)
     image = db.Column(db.String(200))
     file = db.Column(db.String(200))
-    views = db.Column(db.Integer, default=0)
-    downloads = db.Column(db.Integer, default=0)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    version = db.Column(db.String(50), default="1.0.0")
+    views = db.Column(db.Integer, default=0, index=True)
+    downloads = db.Column(db.Integer, default=0, index=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
 
     author_id = db.Column(db.Integer, db.ForeignKey("user.id"))
     author = db.relationship("User", backref="games")
+    genres = db.relationship("Genre", secondary=game_genres, backref="games")
+
+
+class GameVersion(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    game_id = db.Column(db.Integer, db.ForeignKey("game.id"), nullable=False)
+    version = db.Column(db.String(50), nullable=False)
+    changelog = db.Column(db.Text)
+    file = db.Column(db.String(200))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    game = db.relationship("Game", backref="versions")

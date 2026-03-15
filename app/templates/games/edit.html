@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="auth-wrap">
+    <div class="auth-box" style="max-width: 560px;">
+        <h2>✏️ Редактировать игру</h2>
+
+        <form method="POST" enctype="multipart/form-data" class="auth-form">
+
+            <div class="form-group">
+                <label>Название игры</label>
+                <input type="text" name="title" value="{{ game.title }}" placeholder="Название" required>
+            </div>
+
+            <div class="form-group">
+                <label>Описание</label>
+                <textarea name="description" placeholder="Расскажите об игре..." required
+                    style="padding:10px 14px;border:1px solid #444;border-radius:8px;background:var(--bg);color:var(--text);font-size:15px;resize:vertical;min-height:100px;width:100%;box-sizing:border-box;font-family:inherit;">{{ game.description }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Версия</label>
+                <input type="text" name="version" value="{{ game.version or '1.0.0' }}" placeholder="1.0.0" required>
+            </div>
+
+            <div class="form-group">
+                <label>Что изменилось (changelog)</label>
+                <textarea name="changelog" placeholder="Опишите изменения в этой версии..."
+                    style="padding:10px 14px;border:1px solid #444;border-radius:8px;background:var(--bg);color:var(--text);font-size:15px;resize:vertical;min-height:80px;width:100%;box-sizing:border-box;font-family:inherit;"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Жанры <span style="opacity:0.5;">(можно выбрать несколько)</span></label>
+                <div class="genre-grid">
+                    {% set selected_ids = game.genres | map(attribute='id') | list %}
+                    {% for genre in all_genres %}
+                    <label class="genre-chip">
+                        <input type="checkbox" name="genres" value="{{ genre.id }}"
+                               {% if genre.id in selected_ids %}checked{% endif %}>
+                        <span>{{ genre.name }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Новая обложка <span style="opacity:0.5;">(необязательно)</span></label>
+                <div class="file-upload-area" onclick="document.getElementById('imageInput').click()">
+                    <span id="imageLabel">🖼 {{ game.image }} — нажмите чтобы заменить</span>
+                    <input type="file" name="image" id="imageInput"
+                           accept=".jpg,.jpeg,.png,.gif,.webp"
+                           style="display:none"
+                           onchange="updateLabel('imageInput', 'imageLabel', true)">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Новый файл игры <span style="opacity:0.5;">(необязательно, только ZIP, RAR, 7z)</span></label>
+                <div class="file-upload-area" onclick="document.getElementById('fileInput').click()">
+                    <span id="fileLabel">📦 {{ game.file }} — нажмите чтобы заменить</span>
+                    <input type="file" name="file" id="fileInput"
+                           accept=".zip,.rar,.7z"
+                           style="display:none"
+                           onchange="updateLabel('fileInput', 'fileLabel', false)">
+                </div>
+                <span style="font-size:12px;opacity:0.5;margin-top:4px;display:block;">Поддерживаются: .zip, .rar, .7z</span>
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top:4px;">
+                <button type="submit" class="auth-btn" style="flex:1;">💾 Сохранить</button>
+                <a href="{{ url_for('games.detail', id=game.id) }}"
+                   class="auth-btn" style="flex:1;background:#555;text-align:center;">✕ Отмена</a>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<script>
+const ALLOWED_GAME = ["zip", "rar", "7z"];
+const ALLOWED_IMAGE = ["jpg", "jpeg", "png", "gif", "webp"];
+
+function updateLabel(inputId, labelId, isImage) {
+    const input = document.getElementById(inputId);
+    const label = document.getElementById(labelId);
+    const area = input.closest('.file-upload-area');
+    if (!input.files || !input.files[0]) return;
+    const file = input.files[0];
+    const ext = file.name.split('.').pop().toLowerCase();
+    const allowed = isImage ? ALLOWED_IMAGE : ALLOWED_GAME;
+    if (!allowed.includes(ext)) {
+        label.textContent = isImage ? '❌ Только изображения: jpg, png, gif, webp' : '❌ Только архивы: zip, rar, 7z';
+        area.style.borderColor = '#e63946';
+        input.value = '';
+        return;
+    }
+    label.textContent = '✅ ' + file.name;
+    area.style.borderColor = '#28a745';
+}
+</script>
+
+<style>
+.file-upload-area {
+    padding: 14px;
+    border: 2px dashed #444;
+    border-radius: 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    font-size: 14px;
+    color: var(--text);
+    opacity: 0.8;
+}
+.file-upload-area:hover {
+    border-color: #1e90ff;
+    background: rgba(30,144,255,0.05);
+    opacity: 1;
+}
+.genre-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.genre-chip input[type="checkbox"] {
+    display: none;
+}
+.genre-chip span {
+    display: inline-block;
+    padding: 5px 12px;
+    border: 1px solid #444;
+    border-radius: 20px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
+    user-select: none;
+}
+.genre-chip input:checked + span {
+    background: #1e90ff;
+    border-color: #1e90ff;
+    color: white;
+}
+.genre-chip span:hover {
+    border-color: #1e90ff;
+}
+</style>
+
+{% endblock %}

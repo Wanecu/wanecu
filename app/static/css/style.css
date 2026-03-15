@@ -21,100 +21,62 @@ body {
     --accent: #ff5c5c;
 }
 
+/* ===== NAVBAR ===== */
 .navbar {
     display: flex;
-    position: relative;
+    align-items: center;
     justify-content: space-between;
-    padding: 15px;
+    padding: 10px 16px;
     background: var(--card);
     box-shadow: 0 2px 5px rgba(0,0,0,.1);
-}
-
-.game-card {
-    background: var(--card);
-    padding: 15px;
-    border-radius: 12px;
-    transition: 0.2s;
-}
-
-.game-card:hover {
-    transform: translateY(-5px);
-}
-
-.avatar {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    cursor: pointer;
-}
-
-.profile-menu {
-    display: none;
-    position: absolute;
-    background: var(--card);
-    padding: 10px;
-    border-radius: 8px;
-}
-
-.profile-wrapper:hover .profile-menu {
-    display: block;
-}
-
-.side-menu {
-    position: fixed;
+    position: sticky;
     top: 0;
-    left: -250px;
-    width: 250px;
-    height: 100%;
-    background-color: var(--card);
-    color: var(--text);
-    padding: 20px;
-    box-shadow: 2px 0 5px rgba(0,0,0,0.5);
-    transition: left 0.3s ease;
-    z-index: 1000;
+    z-index: 100;
+    height: 56px;
+    box-sizing: border-box;
 }
 
-.side-menu a {
-    display: block;
-    color: var(--text);
-    text-decoration: none;
-    margin: 10px 0;
+.navbar .left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.navbar .right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+}
+
+.logo {
     font-size: 18px;
+    font-weight: bold;
+    text-decoration: none;
+    color: var(--text);
+    margin-right: 8px;
 }
 
-.side-menu a:hover {
-    text-decoration: underline;
-}
-
-.side-menu.open {
-    left: 0;
-}
-
-footer {
-    text-align: center;
-    padding: 20px;
-    color: #999;
-}
-
+/* ===== АВАТАРКА — фиксим положение ===== */
 .player-profile-wrapper {
-    position: absolute;
-    top: 10px;
-    right: 50px;
-}
-
-.right .player-profile-wrapper {
-    margin-left: 10px;
-    margin-top: 2px;
+    position: relative;
+    display: flex;
+    align-items: center;
 }
 
 .profile-btn {
     background: var(--card);
-    border: 1px solid #ccc;
+    border: 2px solid #ccc;
     border-radius: 50%;
     padding: 2px;
     cursor: pointer;
     box-shadow: 0 2px 5px rgba(0,0,0,0.2);
     transition: transform 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
 }
 
 .profile-btn:hover {
@@ -122,14 +84,16 @@ footer {
 }
 
 .avatar-mini {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
+    object-fit: cover;
+    display: block;
 }
 
 .player-profile {
     position: absolute;
-    top: 50px;
+    top: calc(100% + 10px);
     right: 0;
     width: 220px;
     background: var(--card);
@@ -155,6 +119,7 @@ footer {
     width: 50px;
     height: 50px;
     border-radius: 50%;
+    object-fit: cover;
 }
 
 .nickname {
@@ -184,12 +149,175 @@ footer {
     to {opacity: 1; transform: translateY(0);}
 }
 
+/* ===== БОКОВОЕ МЕНЮ ===== */
+.side-menu {
+    position: fixed;
+    top: 0;
+    left: -290px;
+    width: 250px;
+    height: 100%;
+    background-color: var(--card);
+    color: var(--text);
+    padding: 20px;
+    box-shadow: 2px 0 5px rgba(0,0,0,0.5);
+    transition: left 0.3s ease;
+    z-index: 1000;
+    overflow-y: auto;
+}
+
+.side-menu a {
+    display: block;
+    color: var(--text);
+    text-decoration: none;
+    margin: 12px 0;
+    font-size: 17px;
+    transition: color 0.2s;
+}
+
+.side-menu a:hover {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.side-menu.open {
+    left: 0;
+}
+
+#menuOverlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.4);
+    display: none;
+    z-index: 500;
+}
+
+/* ===== ПОИСК — отступ от шапки ===== */
+.page-header {
+    padding: 20px 20px 0 20px;
+}
+
+.search-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 12px 0;
+    padding: 12px 16px;
+    background: var(--card);
+    border-radius: 10px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+
+.search-bar input[type="text"] {
+    padding: 7px 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 14px;
+    background: var(--bg);
+    color: var(--text);
+    min-width: 200px;
+}
+
+.search-bar select {
+    padding: 7px 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 14px;
+    background: var(--bg);
+    color: var(--text);
+    cursor: pointer;
+}
+
+.reset-btn {
+    color: var(--accent) !important;
+    font-size: 14px;
+    text-decoration: none;
+}
+
+.reset-btn:hover {
+    text-decoration: underline !important;
+}
+
+/* ===== КАРТОЧКИ ИГР ===== */
+.games-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 20px;
+    padding: 0 20px 30px 20px;
+}
+
+.game-card {
+    background: var(--card);
+    padding: 15px;
+    border-radius: 12px;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+}
+
+.game-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.13);
+}
+
+.game-cover {
+    width: 100%;
+    height: 140px;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-bottom: 10px;
+}
+
+.card-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+/* ===== КНОПКИ ===== */
+.nav-btn {
+    background-color: #1e90ff;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    padding: 6px 12px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background-color 0.2s;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.nav-btn:hover {
+    background-color: #0d6efd;
+    text-decoration: none;
+}
+
+.logout-btn {
+    background-color: #dc3545;
+}
+
+.logout-btn:hover {
+    background-color: #c82333;
+}
+
+.login-btn {
+    background-color: #28a745;
+}
+
+.login-btn:hover {
+    background-color: #218838;
+}
+
+/* ===== ПЕРЕКЛЮЧАТЕЛЬ ТЕМЫ ===== */
 .theme-switch {
     position: relative;
     display: inline-block;
     width: 50px;
     height: 26px;
-    margin-right: 15px;
 }
 
 .theme-switch input {
@@ -203,10 +331,7 @@ footer {
     cursor: pointer;
     background-color: #444;
     border-radius: 34px;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    top: 0; left: 0; right: 0; bottom: 0;
     transition: 0.3s;
 }
 
@@ -230,33 +355,10 @@ input:checked + .slider:before {
     transform: translateX(24px);
 }
 
-#menuOverlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: transparent;
-    display: none;
-    z-index: 5;
-}
-
-.sidebar {
-    z-index: 10;
-}
-
-a {
-    color: inherit;
-    text-decoration: none;
-}
-
-a:hover {
-    text-decoration: underline;
-}
-/* Контейнер для сообщений */
+/* ===== FLASH СООБЩЕНИЯ ===== */
 #flash-container {
     position: fixed;
-    top: 20px;
+    top: 70px;
     left: 50%;
     transform: translateX(-50%);
     z-index: 1000;
@@ -265,47 +367,201 @@ a:hover {
     text-align: center;
 }
 
-/* Стиль для предупреждений */
-.flash.warning {
+.flash {
     display: inline-block;
-    background-color: #fff3cd;
-    color: #856404;
-    border: 1px solid #ffeeba;
     padding: 10px 20px;
     border-radius: 5px;
     box-shadow: 0 2px 6px rgba(0,0,0,0.2);
     font-size: 14px;
+    margin-bottom: 6px;
 }
 
+.flash.warning {
+    background-color: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeeba;
+}
 
-.nav-btn {
-    background-color: #1e90ff;
+.flash.success {
+    background-color: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+
+.flash.danger {
+    background-color: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+
+.flash.info {
+    background-color: #d1ecf1;
+    color: #0c5460;
+    border: 1px solid #bee5eb;
+}
+
+/* ===== ОБЩЕЕ ===== */
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    color: #999;
+}
+
+main {
+    min-height: calc(100vh - 56px - 80px);
+}
+
+/* ===== АВТОРИЗАЦИЯ / ПРОФИЛЬ ===== */
+.auth-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 40px 16px;
+    min-height: calc(100vh - 136px);
+}
+
+.auth-box {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 36px 32px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.15);
+}
+
+.auth-box h2 {
+    margin: 0 0 24px 0;
+    font-size: 22px;
+}
+
+.auth-box h3 {
+    margin: 16px 0 20px 0;
+    font-size: 17px;
+}
+
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.form-group label {
+    font-size: 13px;
+    opacity: 0.75;
+}
+
+.form-group input,
+.form-group select,
+.auth-form input[type="text"],
+.auth-form input[type="email"],
+.auth-form input[type="password"],
+.auth-form input[type="file"] {
+    padding: 10px 14px;
+    border: 1px solid #444;
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    transition: border-color 0.2s;
+    outline: none;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.form-group input:focus,
+.auth-form input:focus {
+    border-color: #1e90ff;
+}
+
+.auth-btn {
+    margin-top: 4px;
+    padding: 11px;
+    background: #1e90ff;
     color: white;
     border: none;
-    border-radius: 5px;
-    padding: 6px 12px;
-    margin: 0 5px;
+    border-radius: 8px;
+    font-size: 15px;
     cursor: pointer;
+    transition: background 0.2s;
+    width: 100%;
+}
+
+.auth-btn:hover {
+    background: #0d6efd;
+}
+
+.auth-link {
+    margin-top: 16px;
+    text-align: center;
     font-size: 14px;
-    transition: background-color 0.2s;
+    opacity: 0.8;
 }
 
-.nav-btn:hover {
-    background-color: #0d6efd;
+.form-error {
+    color: #e63946;
+    font-size: 12px;
 }
 
-.logout-btn {
-    background-color: #dc3545;
+/* Профиль — аватар */
+.profile-avatar-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 20px;
 }
 
-.logout-btn:hover {
-    background-color: #c82333;
+.profile-avatar-preview {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid #1e90ff;
 }
 
-.login-btn {
-    background-color: #28a745;
+.profile-username {
+    margin: 0;
+    font-size: 18px;
+    font-weight: bold;
 }
 
-.login-btn:hover {
-    background-color: #218838;
+.profile-email {
+    margin: 0;
+    font-size: 13px;
+    opacity: 0.6;
+}
+
+/* ===== БАННЕРЫ БАНА / ПРЕДУПРЕЖДЕНИЙ ===== */
+.status-banner {
+    width: 100%;
+    padding: 12px 20px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 500;
+    box-sizing: border-box;
+}
+
+.ban-banner {
+    background: #e63946;
+    color: white;
+}
+
+.warn-banner {
+    background: #f0a500;
+    color: #1a1a1a;
 }
