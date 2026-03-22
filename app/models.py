@@ -35,8 +35,9 @@ class User(UserMixin, db.Model):
     username = db.Column(db.String(64), nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False)
     password_hash = db.Column(db.String(128), nullable=False)
-    avatar = db.Column(db.String(128), nullable=False, default="default.png")
+    avatar = db.Column(db.String(128), nullable=False, default="default.jpg")
     role = db.Column(db.String(20), default="user")
+    bio = db.Column(db.String(150), default="")
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     downloads = db.Column(db.Integer, default=0)
     is_banned = db.Column(db.Boolean, default=False)
@@ -52,6 +53,9 @@ class User(UserMixin, db.Model):
 
     def get_id(self):
         return str(self.id)
+
+    def is_developer(self):
+        return self.role in ("developer", "admin")
 
 
 @login_manager.user_loader
@@ -83,6 +87,25 @@ class Game(db.Model):
     author = db.relationship("User", backref="games")
     genres = db.relationship("Genre", secondary=game_genres, backref="games")
 
+    def avg_rating(self):
+        if not self.ratings:
+            return None
+        return round(sum(r.value for r in self.ratings) / len(self.ratings), 1)
+
+    def rating_count(self):
+        return len(self.ratings)
+
+
+class Rating(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    game_id = db.Column(db.Integer, db.ForeignKey("game.id"), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    value = db.Column(db.Integer, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    game = db.relationship("Game", backref="ratings")
+    user = db.relationship("User", backref="ratings")
+
 
 class GameVersion(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -93,3 +116,38 @@ class GameVersion(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     game = db.relationship("Game", backref="versions")
+
+
+class Review(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    game_id = db.Column(db.Integer, db.ForeignKey("game.id"), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    text = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    game = db.relationship("Game", backref="reviews")
+    user = db.relationship("User", backref="reviews")
+
+
+class ReviewReport(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    review_id = db.Column(db.Integer, db.ForeignKey("review.id"), nullable=False)
+    reporter_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    reason = db.Column(db.String(200))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    resolved = db.Column(db.Boolean, default=False)
+
+    review = db.relationship("Review", backref="reports")
+    reporter = db.relationship("User", backref="reports")
+
+
+class DeveloperRequest(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    reason = db.Column(db.Text, nullable=False)
+    status = db.Column(db.String(20), default="pending")
+    admin_comment = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    reviewed_at = db.Column(db.DateTime)
+
+    user = db.relationship("User", backref="dev_requests")

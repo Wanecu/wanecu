@@ -4,26 +4,29 @@
 <div class="page-header">
     <h1>Игры</h1>
 
-    <form method="GET" action="/" class="search-bar">
+    <form method="GET" action="/games" class="search-bar">
         <input type="text" name="q" value="{{ query }}" placeholder="🔎 Поиск игр...">
         <select name="sort">
-            <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Новые</option>
-            <option value="popular" {% if sort == 'popular' %}selected{% endif %}>Популярные</option>
+            <option value="newest"    {% if sort == 'newest'    %}selected{% endif %}>Новые</option>
+            <option value="popular"   {% if sort == 'popular'   %}selected{% endif %}>Популярные</option>
             <option value="downloads" {% if sort == 'downloads' %}selected{% endif %}>По скачиваниям</option>
+            <option value="rating"    {% if sort == 'rating'    %}selected{% endif %}>По рейтингу ★</option>
         </select>
-        {% if genre_slug %}<input type="hidden" name="genre" value="{{ genre_slug }}">{% endif %}
-        <button type="submit">Найти</button>
+        {% if genre_slug %}
+        <input type="hidden" name="genre" value="{{ genre_slug }}">
+        {% endif %}
+        <button type="submit" class="nav-btn">Найти</button>
         {% if query or sort != 'newest' or genre_slug %}
-        <a href="/" class="reset-btn">Сбросить</a>
+        <a href="/games" class="reset-btn">Сбросить</a>
         {% endif %}
     </form>
 
     {% if all_genres %}
     <div class="genre-filter">
-        <a href="/?q={{ query }}&sort={{ sort }}"
+        <a href="/games?q={{ query }}&sort={{ sort }}"
            class="genre-tag {% if not genre_slug %}active{% endif %}">Все</a>
         {% for genre in all_genres %}
-        <a href="/?q={{ query }}&sort={{ sort }}&genre={{ genre.slug }}"
+        <a href="/games?q={{ query }}&sort={{ sort }}&genre={{ genre.slug }}"
            class="genre-tag {% if genre_slug == genre.slug %}active{% endif %}">{{ genre.name }}</a>
         {% endfor %}
     </div>
@@ -32,15 +35,16 @@
 
 {% if games %}
 <div class="games-grid">
-{% for game in games %}
-    <div class="game-card" onclick="location.href='{{ url_for('games.detail', id=game.id) }}'">
-
-        <img src="{{ url_for('static', filename='uploads/images/' + game.image) }}"
-             class="game-cover" loading="lazy">
-
+    {% for game in games %}
+    <div class="game-card" onclick="location.href='/game/{{ game.id }}'">
+        <div class="cover-wrap">
+            <img src="{{ url_for('static', filename='uploads/images/' + game.image) }}"
+                 class="game-cover" loading="lazy">
+            {% if game.id in top_ids %}<span class="badge-hot">🔥 Топ</span>{% endif %}
+            {% if game.id in new_ids %}<span class="badge-new">🆕 Новинка</span>{% endif %}
+        </div>
         <div class="game-card-body">
             <h3 class="game-card-title">{{ game.title }}</h3>
-
             {% if game.genres %}
             <div class="game-card-genres">
                 {% for g in game.genres %}
@@ -48,84 +52,66 @@
                 {% endfor %}
             </div>
             {% endif %}
-
+            {% if game.avg_rating() %}
+            <div class="card-stars">
+                {% for i in range(1, 6) %}
+                <span class="mini-star {% if i <= game.avg_rating()|round(0,'floor')|int %}filled{% endif %}">★</span>
+                {% endfor %}
+                <span class="card-rating-num">{{ game.avg_rating() }}</span>
+            </div>
+            {% endif %}
             <p class="game-card-version">📦 v{{ game.version or '1.0.0' }}</p>
             <p class="game-card-meta">👁 {{ game.views }} &nbsp;|&nbsp; ⬇ {{ game.downloads }}</p>
-            <p class="game-card-author">{{ game.author.username }}</p>
-
+            <a href="/user/{{ game.author.username }}" class="game-card-author-link" onclick="event.stopPropagation()">
+                <img src="{{ url_for('static', filename='uploads/images/' + game.author.avatar) }}" class="card-author-avatar">
+                <span>{{ game.author.username }}</span>
+            </a>
             <div class="card-actions" onclick="event.stopPropagation()">
                 <a href="{{ url_for('games.download', id=game.id) }}" class="card-btn">⬇ Скачать</a>
                 {% if current_user.is_authenticated %}
-                <button class="card-fav-btn {% if game.id in favorite_ids %}fav-active{% endif %}"
-                        id="fav-{{ game.id }}"
-                        onclick="toggleFav({{ game.id }}, this)">
-                    {% if game.id in favorite_ids %}❤️{% else %}🤍{% endif %}
-                </button>
+                <form method="POST" action="{{ url_for('games.favorite', id=game.id) }}" style="display:inline;">
+                    <button type="submit" class="card-fav-btn {% if game.id in favorite_ids %}fav-active{% endif %}">
+                        {% if game.id in favorite_ids %}❤️{% else %}🤍{% endif %}
+                    </button>
+                </form>
                 {% endif %}
             </div>
         </div>
     </div>
-{% endfor %}
+    {% endfor %}
 </div>
 {% else %}
-<div style="padding: 40px 20px; opacity: 0.6;">Игры не найдены.</div>
+<div style="padding:40px 20px; opacity:0.6;">Игры не найдены.</div>
 {% endif %}
 
-<script>
-function toggleFav(gameId, btn) {
-    fetch(`/favorite/${gameId}`, {
-        method: 'POST',
-        headers: { 'X-Requested-With': 'XMLHttpRequest' }
-    })
-    .then(r => r.json())
-    .then(data => {
-        if (data.is_favorite) {
-            btn.textContent = '❤️';
-            btn.classList.add('fav-active');
-        } else {
-            btn.textContent = '🤍';
-            btn.classList.remove('fav-active');
-        }
-    });
-}
-</script>
-
 <style>
-.genre-filter {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: -4px;
-    margin-bottom: 4px;
-}
-.genre-tag {
-    padding: 5px 14px;
-    border: 1px solid #444;
-    border-radius: 20px;
-    font-size: 13px;
-    text-decoration: none;
-    color: var(--text);
-    transition: background 0.2s, border-color 0.2s, color 0.2s;
-}
+.genre-filter { display: flex; flex-wrap: wrap; gap: 8px; margin-top: -4px; margin-bottom: 4px; }
+.genre-tag { padding: 5px 14px; border: 1px solid #444; border-radius: 20px; font-size: 13px; color: var(--text); text-decoration: none; transition: background 0.2s, border-color 0.2s, color 0.2s; }
 .genre-tag:hover { border-color: #1e90ff; color: #1e90ff; text-decoration: none; }
 .genre-tag.active { background: #1e90ff; border-color: #1e90ff; color: white; }
+
+.cover-wrap { position: relative; }
+.badge-hot, .badge-new { position: absolute; top: 8px; font-size: 11px; font-weight: bold; padding: 3px 8px; border-radius: 6px; pointer-events: none; }
+.badge-hot { left: 8px; background: #e63946; color: white; }
+.badge-new { right: 8px; background: #28a745; color: white; }
+
+.card-stars { display: flex; align-items: center; gap: 2px; margin-bottom: 4px; }
+.mini-star { font-size: 13px; color: #ccc; line-height: 1; }
+.mini-star.filled { color: #f0a500; }
+.card-rating-num { font-size: 12px; opacity: 0.7; margin-left: 4px; }
+
 .game-card-genres { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
-.game-genre-pill {
-    padding: 2px 8px;
-    background: rgba(30,144,255,0.15);
-    border: 1px solid rgba(30,144,255,0.3);
-    border-radius: 10px;
-    font-size: 11px;
-    color: #1e90ff;
-}
+.game-genre-pill { padding: 2px 8px; background: rgba(30,144,255,0.15); border: 1px solid rgba(30,144,255,0.3); border-radius: 10px; font-size: 11px; color: #1e90ff; }
 .game-card { cursor: pointer; background: var(--card); border-radius: 12px; overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; box-shadow: 0 2px 8px rgba(0,0,0,0.1); display: flex; flex-direction: column; }
 .game-card:hover { transform: translateY(-4px); box-shadow: 0 8px 20px rgba(0,0,0,0.2); }
 .game-cover { width: 100%; height: 150px; object-fit: cover; display: block; }
 .game-card-body { padding: 12px 14px; display: flex; flex-direction: column; flex: 1; }
 .game-card-title { margin: 0 0 6px 0; font-size: 16px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .game-card-version { margin: 0 0 4px 0; font-size: 12px; opacity: 0.6; }
-.game-card-meta { margin: 0 0 4px 0; font-size: 13px; opacity: 0.7; }
-.game-card-author { margin: 0 0 10px 0; font-size: 12px; opacity: 0.55; }
+.game-card-meta { margin: 0 0 6px 0; font-size: 13px; opacity: 0.7; }
+.game-card-author-link { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px; text-decoration: none; color: var(--text); font-size: 12px; opacity: 0.7; transition: opacity 0.2s; }
+.game-card-author-link:hover { opacity: 1; text-decoration: none; }
+.card-author-avatar { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
 .card-actions { display: flex; gap: 8px; align-items: center; margin-top: auto; }
 .card-btn { padding: 6px 12px; background: #1e90ff; color: white; border-radius: 6px; font-size: 13px; text-decoration: none; transition: background 0.2s; }
 .card-btn:hover { background: #0d6efd; text-decoration: none; }

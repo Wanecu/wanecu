@@ -8,6 +8,12 @@
         <div class="admin-nav">
             <a href="{{ url_for('admin.users') }}" class="admin-nav-btn">👥 Пользователи <span class="badge">{{ users|length }}</span></a>
             <a href="{{ url_for('admin.games') }}" class="admin-nav-btn">🎮 Игры <span class="badge">{{ games|length }}</span></a>
+            <a href="{{ url_for('admin.reports') }}" class="admin-nav-btn {% if pending_reports %}danger{% endif %}">
+                🚩 Жалобы {% if pending_reports %}<span class="badge" style="background:#e63946;">{{ pending_reports|length }}</span>{% endif %}
+            </a>
+            <a href="{{ url_for('admin.dev_requests') }}" class="admin-nav-btn {% if pending_dev_requests %}danger{% endif %}">
+                👨‍💻 Заявки {% if pending_dev_requests %}<span class="badge" style="background:#f0a500;">{{ pending_dev_requests|length }}</span>{% endif %}
+            </a>
             <a href="{{ url_for('admin.admin_logout') }}" class="admin-nav-btn danger">🚪 Выйти</a>
         </div>
     </div>
@@ -34,7 +40,80 @@
             <div class="stat-num">{{ users|selectattr('is_banned')|list|length }}</div>
             <div class="stat-label">🔨 Заблокировано</div>
         </div>
+        <div class="stat-card {% if pending_reports %}stat-danger{% endif %}">
+            <div class="stat-num">{{ pending_reports|length }}</div>
+            <div class="stat-label">🚩 Жалоб</div>
+        </div>
+        <div class="stat-card {% if pending_dev_requests %}stat-warn{% endif %}">
+            <div class="stat-num">{{ pending_dev_requests|length }}</div>
+            <div class="stat-label">👨‍💻 Заявок</div>
+        </div>
     </div>
+
+    <!-- Заявки на роль разработчика -->
+    {% if pending_dev_requests %}
+    <div class="admin-section">
+        <div class="section-head">
+            <h3>👨‍💻 Заявки на роль разработчика <span style="color:#f0a500;">({{ pending_dev_requests|length }})</span></h3>
+            <a href="{{ url_for('admin.dev_requests') }}" class="section-link">Все заявки →</a>
+        </div>
+        {% for req in pending_dev_requests[:3] %}
+        <div class="dev-req-card">
+            <div class="dev-req-meta">
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <img src="{{ url_for('static', filename='uploads/images/' + req.user.avatar) }}"
+                         style="width:32px;height:32px;border-radius:50%;object-fit:cover;">
+                    <div>
+                        <strong>{{ req.user.username }}</strong>
+                        <span style="font-size:12px;opacity:0.5;margin-left:8px;">{{ req.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+                    </div>
+                </div>
+            </div>
+            <p class="dev-req-reason">{{ req.reason[:200] }}{% if req.reason|length > 200 %}...{% endif %}</p>
+            <div class="dev-req-actions">
+                <form method="POST" action="{{ url_for('admin.approve_dev_request', id=req.id) }}" style="display:inline;">
+                    <input type="hidden" name="comment" value="">
+                    <button type="submit" class="act-btn ok">✅ Одобрить</button>
+                </form>
+                <form method="POST" action="{{ url_for('admin.reject_dev_request', id=req.id) }}" style="display:inline;">
+                    <input type="hidden" name="comment" value="">
+                    <button type="submit" class="act-btn delete" onclick="return confirm('Отклонить заявку?')">❌ Отклонить</button>
+                </form>
+                <a href="{{ url_for('admin.dev_requests') }}" class="act-btn-link" style="font-size:12px;">Подробнее →</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Жалобы на отзывы -->
+    {% if pending_reports %}
+    <div class="admin-section">
+        <div class="section-head">
+            <h3>🚩 Жалобы на отзывы <span style="color:#e63946;">({{ pending_reports|length }})</span></h3>
+            <a href="{{ url_for('admin.reports') }}" class="section-link">Все жалобы →</a>
+        </div>
+        {% for report in pending_reports[:5] %}
+        <div class="report-card">
+            <div class="report-meta">
+                <span><strong>{{ report.reporter.username }}</strong> пожаловался на отзыв от <strong>{{ report.review.user.username }}</strong></span>
+                <span class="report-date">{{ report.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+            </div>
+            <div class="report-reason">Причина: {{ report.reason or 'не указана' }}</div>
+            <div class="report-text">«{{ report.review.text[:150] }}{% if report.review.text|length > 150 %}...{% endif %}»</div>
+            <div class="report-actions">
+                <a href="{{ url_for('games.detail', id=report.review.game_id) }}" class="act-btn-link" target="_blank">👁 Игра</a>
+                <form method="POST" action="{{ url_for('admin.report_delete_review', id=report.id) }}" style="display:inline;">
+                    <button type="submit" class="act-btn delete" onclick="return confirm('Удалить отзыв?')">🗑 Удалить отзыв</button>
+                </form>
+                <form method="POST" action="{{ url_for('admin.resolve_report', id=report.id) }}" style="display:inline;">
+                    <button type="submit" class="act-btn ok">Отклонить жалобу</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
 
     <!-- Последние пользователи -->
     <div class="admin-section">
@@ -44,7 +123,7 @@
         </div>
         <table class="admin-table">
             <thead>
-                <tr><th>ID</th><th>Username</th><th>Email</th><th>Статус</th><th>Дата</th></tr>
+                <tr><th>ID</th><th>Username</th><th>Email</th><th>Роль</th><th>Статус</th><th>Дата</th></tr>
             </thead>
             <tbody>
             {% for user in users[:5] %}
@@ -53,13 +132,14 @@
                     <td>{{ user.username }}</td>
                     <td>{{ user.email }}</td>
                     <td>
-                        {% if user.is_banned %}
-                            <span class="badge-ban">🔨 Бан</span>
-                        {% elif user.warnings > 0 %}
-                            <span class="badge-warn">⚠️ {{ user.warnings }}</span>
-                        {% else %}
-                            <span class="badge-ok">✅</span>
-                        {% endif %}
+                        {% if user.role == 'developer' %}<span class="badge-dev">👨‍💻 Dev</span>
+                        {% elif user.role == 'admin' %}<span class="badge-ban">🛡️ Admin</span>
+                        {% else %}<span style="opacity:0.5;font-size:12px;">user</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if user.is_banned %}<span class="badge-ban">🔨 Бан</span>
+                        {% elif user.warnings > 0 %}<span class="badge-warn">⚠️ {{ user.warnings }}</span>
+                        {% else %}<span class="badge-ok">✅</span>{% endif %}
                     </td>
                     <td>{{ user.created_at.strftime('%d.%m.%Y') }}</td>
                 </tr>
@@ -92,37 +172,33 @@
 
 <style>
 .admin-wrap { max-width: 1100px; margin: 0 auto; padding: 24px 20px; }
-
 .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
 .admin-header h2 { margin: 0; font-size: 24px; }
 .admin-nav { display: flex; gap: 10px; flex-wrap: wrap; }
 .admin-nav-btn { padding: 8px 16px; background: var(--card); border: 1px solid #444; border-radius: 8px; font-size: 14px; text-decoration: none; color: var(--text); transition: background 0.2s; }
 .admin-nav-btn:hover { background: #1e90ff; color: white; border-color: #1e90ff; text-decoration: none; }
 .admin-nav-btn.danger:hover { background: #e63946; border-color: #e63946; }
-
-.admin-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-bottom: 28px; }
+.admin-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; margin-bottom: 28px; }
 .stat-card { background: var(--card); border-radius: 12px; padding: 18px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
 .stat-card.stat-danger { border: 1px solid #e63946; }
+.stat-card.stat-warn { border: 1px solid #f0a500; }
 .stat-num { font-size: 28px; font-weight: bold; margin-bottom: 4px; }
 .stat-label { font-size: 13px; opacity: 0.6; }
-
 .admin-section { background: var(--card); border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
 .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
 .section-head h3 { margin: 0; font-size: 16px; }
 .section-link { font-size: 13px; color: #1e90ff; text-decoration: none; }
 .section-link:hover { text-decoration: underline; }
-
 .admin-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .admin-table th { text-align: left; padding: 8px 10px; border-bottom: 1px solid #333; opacity: 0.6; font-weight: 500; }
 .admin-table td { padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.05); }
 .admin-table tr:last-child td { border-bottom: none; }
 .row-banned { opacity: 0.5; }
-
 .badge { background: #1e90ff; color: white; border-radius: 10px; padding: 2px 7px; font-size: 12px; margin-left: 4px; }
 .badge-ban { background: #e63946; color: white; border-radius: 6px; padding: 2px 8px; font-size: 12px; }
 .badge-warn { background: #f0a500; color: white; border-radius: 6px; padding: 2px 8px; font-size: 12px; }
+.badge-dev { background: #1e90ff; color: white; border-radius: 6px; padding: 2px 8px; font-size: 12px; }
 .badge-ok { color: #28a745; font-size: 14px; }
-
 .admin-games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
 .admin-game-card { background: var(--bg); border-radius: 8px; overflow: hidden; cursor: pointer; transition: transform 0.2s; }
 .admin-game-card:hover { transform: translateY(-2px); }
@@ -130,6 +206,29 @@
 .admin-game-info { padding: 8px; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
 .admin-game-info strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .admin-game-info span { opacity: 0.6; font-size: 12px; }
+
+/* Заявки разработчиков */
+.dev-req-card { padding: 14px; background: var(--bg); border-radius: 10px; border: 1px solid rgba(240,165,0,0.25); margin-bottom: 12px; }
+.dev-req-card:last-child { margin-bottom: 0; }
+.dev-req-meta { margin-bottom: 8px; }
+.dev-req-reason { font-size: 13px; opacity: 0.8; margin: 8px 0; line-height: 1.5; padding: 8px 12px; background: rgba(255,255,255,0.03); border-radius: 6px; border-left: 3px solid #f0a500; }
+.dev-req-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+
+/* Жалобы */
+.report-card { padding: 14px; background: var(--bg); border-radius: 10px; border: 1px solid rgba(230,57,70,0.2); margin-bottom: 12px; }
+.report-card:last-child { margin-bottom: 0; }
+.report-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 14px; flex-wrap: wrap; gap: 4px; }
+.report-date { font-size: 12px; opacity: 0.5; }
+.report-reason { font-size: 13px; opacity: 0.7; margin-bottom: 6px; }
+.report-text { font-size: 13px; font-style: italic; opacity: 0.8; margin-bottom: 10px; padding: 8px 12px; background: rgba(255,255,255,0.03); border-radius: 6px; border-left: 3px solid #444; }
+.report-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.act-btn-link { padding: 5px 10px; background: #1e90ff; color: white; border-radius: 6px; font-size: 13px; text-decoration: none; }
+.act-btn-link:hover { background: #0d6efd; text-decoration: none; }
+.act-btn { background: none; border: 1px solid #444; border-radius: 6px; padding: 5px 10px; font-size: 13px; cursor: pointer; color: var(--text); transition: background 0.15s; }
+.act-btn.delete { border-color: #e63946; color: #e63946; }
+.act-btn.delete:hover { background: rgba(230,57,70,0.1); }
+.act-btn.ok { border-color: #555; color: var(--text); background: rgba(255,255,255,0.05); }
+.act-btn.ok:hover { background: rgba(255,255,255,0.12); border-color: #888; }
 </style>
 
 {% endblock %}

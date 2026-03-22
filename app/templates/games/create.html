@@ -1,6 +1,75 @@
 {% extends "base.html" %}
 {% block content %}
 
+{% if current_user.is_authenticated and not current_user.is_developer() %}
+
+{# ======= БЛОК ДЛЯ ОБЫЧНОГО ПОЛЬЗОВАТЕЛЯ ======= #}
+<div class="auth-wrap">
+    <div class="auth-box" style="max-width:520px;">
+        <h2>🎮 Хочу стать разработчиком</h2>
+        <p style="opacity:0.7;font-size:14px;margin-bottom:20px;">
+            Публиковать игры могут только пользователи с ролью <strong>Developer</strong>.
+            Опишите, зачем вам нужна эта роль, и администратор рассмотрит вашу заявку.
+        </p>
+
+        {% set pending = current_user.dev_requests | selectattr('status', 'equalto', 'pending') | list %}
+        {% set rejected = current_user.dev_requests | selectattr('status', 'equalto', 'rejected') | list %}
+
+        {% if pending %}
+        {# Заявка уже отправлена #}
+        <div style="background:rgba(240,165,0,0.1);border:1px solid #f0a500;border-radius:10px;padding:16px;text-align:center;">
+            <div style="font-size:28px;margin-bottom:8px;">⏳</div>
+            <strong>Заявка отправлена</strong>
+            <p style="font-size:13px;opacity:0.7;margin:8px 0 0 0;">
+                Ожидайте решения администратора. Мы рассмотрим вашу заявку в ближайшее время.
+            </p>
+            <p style="font-size:12px;opacity:0.5;margin:6px 0 0 0;">
+                Отправлена: {{ pending[0].created_at.strftime('%d.%m.%Y %H:%M') }}
+            </p>
+        </div>
+
+        {% elif rejected %}
+        {# Последняя заявка отклонена — можно подать новую #}
+        <div style="background:rgba(230,57,70,0.08);border:1px solid rgba(230,57,70,0.3);border-radius:10px;padding:14px;margin-bottom:20px;">
+            <strong style="color:#e63946;">❌ Предыдущая заявка отклонена</strong>
+            {% if rejected[0].admin_comment %}
+            <p style="font-size:13px;opacity:0.8;margin:6px 0 0 0;">
+                Комментарий администратора: {{ rejected[0].admin_comment }}
+            </p>
+            {% endif %}
+            <p style="font-size:12px;opacity:0.5;margin:4px 0 0 0;">Вы можете подать новую заявку.</p>
+        </div>
+        <form method="POST" action="{{ url_for('auth.request_developer') }}" class="auth-form">
+            <div class="form-group">
+                <label>Почему вам нужна роль разработчика?</label>
+                <textarea name="reason"
+                          placeholder="Расскажите о своих играх, опыте разработки, что планируете публиковать..."
+                          required
+                          style="padding:10px 14px;border:1px solid #444;border-radius:8px;background:var(--bg);color:var(--text);font-size:14px;resize:vertical;min-height:120px;width:100%;box-sizing:border-box;font-family:inherit;"></textarea>
+            </div>
+            <button type="submit" class="auth-btn">📩 Отправить заявку</button>
+        </form>
+
+        {% else %}
+        {# Ещё не подавал заявку #}
+        <form method="POST" action="{{ url_for('auth.request_developer') }}" class="auth-form">
+            <div class="form-group">
+                <label>Почему вам нужна роль разработчика?</label>
+                <textarea name="reason"
+                          placeholder="Расскажите о своих играх, опыте разработки, что планируете публиковать..."
+                          required
+                          style="padding:10px 14px;border:1px solid #444;border-radius:8px;background:var(--bg);color:var(--text);font-size:14px;resize:vertical;min-height:120px;width:100%;box-sizing:border-box;font-family:inherit;"></textarea>
+            </div>
+            <button type="submit" class="auth-btn">📩 Отправить заявку</button>
+        </form>
+        {% endif %}
+
+    </div>
+</div>
+
+{% else %}
+
+{# ======= ФОРМА ЗАГРУЗКИ ДЛЯ РАЗРАБОТЧИКА ======= #}
 <div class="auth-wrap">
     <div class="auth-box" style="max-width: 560px;">
         <h2>🎮 Загрузить игру</h2>
@@ -15,7 +84,7 @@
             <div class="form-group">
                 <label>Описание</label>
                 <textarea name="description" placeholder="Расскажите об игре..." required
-                    style="padding:10px 14px;border:1px solid #444;border-radius:8px;background:var(--bg);color:var(--text);font-size:15px;resize:vertical;min-height:100px;width:100%;box-sizing:border-box;font-family:inherit;"></textarea>
+                          style="padding:10px 14px;border:1px solid #444;border-radius:8px;background:var(--bg);color:var(--text);font-size:15px;resize:vertical;min-height:100px;width:100%;box-sizing:border-box;font-family:inherit;"></textarea>
             </div>
 
             <div class="form-group">
@@ -64,71 +133,38 @@
 </div>
 
 <script>
-const ALLOWED_GAME = ["zip", "rar", "7z"];
-const ALLOWED_IMAGE = ["jpg", "jpeg", "png", "gif", "webp"];
+    const ALLOWED_GAME = ["zip", "rar", "7z"];
+    const ALLOWED_IMAGE = ["jpg", "jpeg", "png", "gif", "webp"];
 
-function updateLabel(inputId, labelId, isImage) {
-    const input = document.getElementById(inputId);
-    const label = document.getElementById(labelId);
-    const area = input.closest('.file-upload-area');
-    if (!input.files || !input.files[0]) return;
-    const file = input.files[0];
-    const ext = file.name.split('.').pop().toLowerCase();
-    const allowed = isImage ? ALLOWED_IMAGE : ALLOWED_GAME;
-    if (!allowed.includes(ext)) {
-        label.textContent = isImage ? '❌ Только изображения: jpg, png, gif, webp' : '❌ Только архивы: zip, rar, 7z';
-        area.style.borderColor = '#e63946';
-        input.value = '';
-        return;
+    function updateLabel(inputId, labelId, isImage) {
+        const input = document.getElementById(inputId);
+        const label = document.getElementById(labelId);
+        const area = input.closest('.file-upload-area');
+        if (!input.files || !input.files[0]) return;
+        const file = input.files[0];
+        const ext = file.name.split('.').pop().toLowerCase();
+        const allowed = isImage ? ALLOWED_IMAGE : ALLOWED_GAME;
+        if (!allowed.includes(ext)) {
+            label.textContent = isImage ? '❌ Только изображения: jpg, png, gif, webp' : '❌ Только архивы: zip, rar, 7z';
+            area.style.borderColor = '#e63946';
+            input.value = '';
+            return;
+        }
+        label.textContent = '✅ ' + file.name;
+        area.style.borderColor = '#28a745';
     }
-    label.textContent = '✅ ' + file.name;
-    area.style.borderColor = '#28a745';
-}
 </script>
 
+{% endif %}
+
 <style>
-.file-upload-area {
-    padding: 14px;
-    border: 2px dashed #444;
-    border-radius: 8px;
-    text-align: center;
-    cursor: pointer;
-    transition: border-color 0.2s, background 0.2s;
-    font-size: 14px;
-    color: var(--text);
-    opacity: 0.8;
-}
-.file-upload-area:hover {
-    border-color: #1e90ff;
-    background: rgba(30,144,255,0.05);
-    opacity: 1;
-}
-.genre-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-.genre-chip input[type="checkbox"] {
-    display: none;
-}
-.genre-chip span {
-    display: inline-block;
-    padding: 5px 12px;
-    border: 1px solid #444;
-    border-radius: 20px;
-    font-size: 13px;
-    cursor: pointer;
-    transition: background 0.2s, border-color 0.2s, color 0.2s;
-    user-select: none;
-}
-.genre-chip input:checked + span {
-    background: #1e90ff;
-    border-color: #1e90ff;
-    color: white;
-}
-.genre-chip span:hover {
-    border-color: #1e90ff;
-}
+    .file-upload-area { padding:14px; border:2px dashed #444; border-radius:8px; text-align:center; cursor:pointer; transition:border-color 0.2s, background 0.2s; font-size:14px; color:var(--text); opacity:0.8; }
+    .file-upload-area:hover { border-color:#1e90ff; background:rgba(30,144,255,0.05); opacity:1; }
+    .genre-grid { display:flex; flex-wrap:wrap; gap:8px; }
+    .genre-chip input[type="checkbox"] { display:none; }
+    .genre-chip span { display:inline-block; padding:5px 12px; border:1px solid #444; border-radius:20px; font-size:13px; cursor:pointer; transition:background 0.2s, border-color 0.2s, color 0.2s; user-select:none; }
+    .genre-chip input:checked + span { background:#1e90ff; border-color:#1e90ff; color:white; }
+    .genre-chip span:hover { border-color:#1e90ff; }
 </style>
 
 {% endblock %}

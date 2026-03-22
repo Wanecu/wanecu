@@ -29,6 +29,7 @@
         <a href="{{ url_for('admin.admin_logout') }}" style="color:#e63946;">🚪 Выйти</a>
     {% else %}
         <a href="/">🏠 Главная</a>
+        <a href="/games">🎮 Каталог игр</a>
         <a href="{{ url_for('games.create') }}">➕ Добавить игру</a>
         {% if current_user.is_authenticated %}
         <a href="{{ url_for('games.favorites') }}">❤️ Избранное</a>
@@ -49,6 +50,7 @@
     <div class="left">
         <button class="burger" onclick="toggleMenu()">☰</button>
         <a href="/" class="logo">🎮 PlayZone</a>
+        <a href="/games" class="nav-btn" style="font-size:13px;">Каталог игр</a>
     </div>
 
     <div class="right">
@@ -117,7 +119,6 @@
     </div>
 </header>
 
-<!-- Баннер бана -->
 {% if current_user.is_authenticated and current_user.is_banned %}
 <div class="status-banner ban-banner">
     🔨 Ваш аккаунт заблокирован администратором. Большинство действий на сайте недоступны.

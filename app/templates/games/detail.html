@@ -3,12 +3,37 @@
 
 <div class="detail-wrap">
 
+    <a href="javascript:history.back()" class="back-btn">← Назад</a>
+
     <div class="detail-top">
-        <img src="{{ url_for('static', filename='uploads/images/' + game.image) }}"
-             class="detail-cover">
+        <div class="detail-cover-wrap">
+            <img src="{{ url_for('static', filename='uploads/images/' + game.image) }}" class="detail-cover">
+        </div>
 
         <div class="detail-info">
             <h1 class="detail-title">{{ game.title }}</h1>
+
+            <div class="rating-row">
+                <div class="stars" id="starsDisplay">
+                    {% set avg = game.avg_rating() %}
+                    {% for i in range(1, 6) %}
+                    <span class="star {% if avg and i <= avg|round(0,'floor')|int %}filled{% endif %}"
+                          data-value="{{ i }}" onclick="rateGame({{ game.id }}, {{ i }})">★</span>
+                    {% endfor %}
+                </div>
+                <span class="rating-info" id="ratingInfo">
+                    {% if game.avg_rating() %}{{ game.avg_rating() }} ({{ game.rating_count() }} оцен{% if game.rating_count() == 1 %}ка{% elif game.rating_count() < 5 %}ки{% else %}ок{% endif %}){% else %}Нет оценок{% endif %}
+                </span>
+                <span id="userRating" style="font-size:12px;opacity:0.5;">{% if user_rating %}Ваша: {{ user_rating }}★{% endif %}</span>
+            </div>
+
+            {% if game.genres %}
+            <div class="detail-genres">
+                {% for g in game.genres %}
+                <a href="/games?genre={{ g.slug }}" class="game-genre-pill">{{ g.name }}</a>
+                {% endfor %}
+            </div>
+            {% endif %}
 
             <div class="detail-meta">
                 <span>📦 v{{ game.version or '1.0.0' }}</span>
@@ -16,34 +41,28 @@
                 <span>⬇ {{ game.downloads }}</span>
             </div>
 
-            {% if game.genres %}
-            <div class="detail-genres">
-                {% for g in game.genres %}
-                <a href="/?genre={{ g.slug }}" class="game-genre-pill">{{ g.name }}</a>
-                {% endfor %}
-            </div>
-            {% endif %}
-
-            <p class="detail-author">Автор: <strong>{{ game.author.username }}</strong></p>
+            <!-- Автор кликабельный -->
+            <p class="detail-author">Автор:
+                <a href="/user/{{ game.author.username }}" class="author-link" onclick="event.stopPropagation()">
+                    <img src="{{ url_for('static', filename='uploads/images/' + game.author.avatar) }}"
+                         class="author-avatar-mini">
+                    <strong>{{ game.author.username }}</strong>
+                </a>
+            </p>
 
             <div class="detail-actions">
-                <a href="{{ url_for('games.download', id=game.id) }}" class="auth-btn" style="display:inline-block;text-align:center;">
-                    ⬇️ Скачать
-                </a>
-
+                <a href="{{ url_for('games.download', id=game.id) }}" class="auth-btn"
+                   style="display:inline-block;text-align:center;">⬇️ Скачать</a>
                 {% if current_user.is_authenticated %}
-                <button class="fav-btn {% if is_favorite %}fav-active{% endif %}"
-                        id="favBtn"
+                <button class="fav-btn {% if is_favorite %}fav-active{% endif %}" id="favBtn"
                         onclick="toggleFavorite({{ game.id }})"
                         title="{% if is_favorite %}Убрать из избранного{% else %}В избранное{% endif %}">
                     {% if is_favorite %}❤️{% else %}🤍{% endif %}
                 </button>
                 {% endif %}
-
                 {% if current_user.is_authenticated and current_user.id == game.author_id %}
-                <a href="{{ url_for('games.edit', id=game.id) }}" class="auth-btn" style="background:#555;display:inline-block;text-align:center;">
-                    ✏️ Редактировать
-                </a>
+                <a href="{{ url_for('games.edit', id=game.id) }}" class="auth-btn"
+                   style="background:#555;display:inline-block;text-align:center;">✏️ Редактировать</a>
                 {% endif %}
             </div>
         </div>
@@ -52,6 +71,11 @@
     <div class="detail-section">
         <h3>Об игре</h3>
         <p class="detail-description">{{ game.description }}</p>
+    </div>
+
+    <div class="detail-section">
+        <h3>📊 Статистика просмотров за 7 дней</h3>
+        <canvas id="viewsChart" height="80"></canvas>
     </div>
 
     {% if game.versions %}
@@ -67,51 +91,230 @@
     </div>
     {% endif %}
 
+    <div class="detail-section">
+        <h3>💬 Отзывы <span style="opacity:0.5;font-size:14px;">{{ reviews|length }}</span></h3>
+        {% if current_user.is_authenticated and not current_user.is_banned %}
+        <form method="POST" action="{{ url_for('games.add_review', id=game.id) }}" class="review-form">
+            <textarea name="text" placeholder="Напишите отзыв об игре..." maxlength="1000" required
+                      style="width:100%;padding:10px 14px;border:1px solid #444;border-radius:8px;background:var(--bg);color:var(--text);font-size:14px;resize:vertical;min-height:80px;box-sizing:border-box;font-family:inherit;"></textarea>
+            <button type="submit" class="auth-btn" style="margin-top:8px;">📝 Отправить</button>
+        </form>
+        {% elif not current_user.is_authenticated %}
+        <p style="opacity:0.6;font-size:14px;"><a href="{{ url_for('auth.login') }}">Войдите</a>, чтобы оставить отзыв.
+        </p>
+        {% endif %}
+        {% if reviews %}
+        <div class="reviews-list">
+            {% for review in reviews %}
+            <div class="review-item" id="review-{{ review.id }}">
+                <div class="review-header">
+                    <!-- Кликабельная аватарка -->
+                    <a href="/user/{{ review.user.username }}" title="{{ review.user.username }}">
+                        <img src="{{ url_for('static', filename='uploads/images/' + review.user.avatar) }}"
+                             class="review-avatar">
+                    </a>
+                    <div class="review-meta">
+                        <!-- Кликабельный ник -->
+                        <a href="/user/{{ review.user.username }}" class="review-username">{{ review.user.username
+                            }}</a>
+                        <span class="review-date">{{ review.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+                    </div>
+                    <div class="review-actions">
+                        {% if current_user.is_authenticated and current_user.id != review.user_id %}
+                        {% if review.id not in reported_ids %}
+                        <button class="report-btn" onclick="showReport({{ review.id }})" title="Пожаловаться">🚩</button>
+                        {% else %}
+                        <span style="font-size:12px;opacity:0.4;">Жалоба отправлена</span>
+                        {% endif %}
+                        {% endif %}
+                        {% if admin_logged_in %}
+                        <form method="POST" action="{{ url_for('admin.delete_review', id=review.id) }}"
+                              style="display:inline;">
+                            <button type="submit" class="delete-review-btn" title="Удалить отзыв">🗑</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+                <p class="review-text">{{ review.text }}</p>
+                <div class="report-form" id="report-form-{{ review.id }}" style="display:none;">
+                    <form method="POST" action="{{ url_for('games.report_review', id=review.id) }}">
+                        <input type="text" name="reason" placeholder="Причина жалобы (необязательно)"
+                               style="width:100%;padding:7px 12px;border:1px solid #444;border-radius:6px;background:var(--bg);color:var(--text);font-size:13px;box-sizing:border-box;">
+                        <div style="display:flex;gap:8px;margin-top:6px;">
+                            <button type="submit" class="auth-btn" style="font-size:13px;padding:6px 12px;">Отправить
+                                жалобу
+                            </button>
+                            <button type="button" onclick="hideReport({{ review.id }})"
+                                    style="background:none;border:1px solid #444;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:13px;color:var(--text);">
+                                Отмена
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p style="opacity:0.5;font-size:14px;margin-top:16px;">Отзывов пока нет. Будьте первым!</p>
+        {% endif %}
+    </div>
+
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
-function toggleFavorite(gameId) {
-    const btn = document.getElementById('favBtn');
-    fetch(`/favorite/${gameId}`, {
-        method: 'POST',
-        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/json' }
-    })
-    .then(r => r.json())
-    .then(data => {
-        if (data.is_favorite) {
-            btn.textContent = '❤️';
-            btn.title = 'Убрать из избранного';
-            btn.classList.add('fav-active');
-        } else {
-            btn.textContent = '🤍';
-            btn.title = 'В избранное';
-            btn.classList.remove('fav-active');
+    const isAuthenticated = {{ 'true' if current_user.is_authenticated else 'false' }};
+
+    document.querySelectorAll('.star').forEach(star => {
+        star.addEventListener('mouseenter', () => {
+            const v = parseInt(star.dataset.value);
+            document.querySelectorAll('.star').forEach(s => s.classList.toggle('hover', parseInt(s.dataset.value) <= v));
+        });
+        star.addEventListener('mouseleave', () => {
+            document.querySelectorAll('.star').forEach(s => s.classList.remove('hover'));
+        });
+    });
+
+    function rateGame(gameId, value) {
+        if (!isAuthenticated) { window.location.href = '/login'; return; }
+        fetch(`/game/${gameId}/rate`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ value })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.error) return;
+            document.querySelectorAll('.star').forEach(s => {
+                s.classList.toggle('filled', parseInt(s.dataset.value) <= Math.floor(data.avg));
+            });
+            const cnt = data.count;
+            const word = cnt === 1 ? 'ка' : cnt < 5 ? 'ки' : 'ок';
+            document.getElementById('ratingInfo').textContent = `${data.avg} (${cnt} оцен${word})`;
+            let userSpan = document.getElementById('userRating');
+            if (!userSpan) {
+                userSpan = document.createElement('span');
+                userSpan.id = 'userRating';
+                userSpan.style = 'font-size:12px;opacity:0.5;';
+                document.querySelector('.rating-row').appendChild(userSpan);
+            }
+            userSpan.textContent = `Ваша: ${data.user_rating}★`;
+        });
+    }
+
+    const isDark = document.body.classList.contains('dark');
+    new Chart(document.getElementById('viewsChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ chart_labels | tojson }},
+            datasets: [{
+                label: 'Просмотры',
+                data: {{ chart_views | tojson }},
+                borderColor: '#1e90ff',
+                backgroundColor: 'rgba(30,144,255,0.1)',
+                borderWidth: 2,
+                pointBackgroundColor: '#1e90ff',
+                pointRadius: 4,
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { ticks: { color: isDark ? '#aaa' : '#555', font: { size: 12 } }, grid: { color: 'rgba(128,128,128,0.1)' } },
+                y: { beginAtZero: true, ticks: { color: isDark ? '#aaa' : '#555', font: { size: 12 }, precision: 0 }, grid: { color: 'rgba(128,128,128,0.1)' } }
+            }
         }
     });
-}
+
+    function toggleFavorite(gameId) {
+        const btn = document.getElementById('favBtn');
+        fetch(`/favorite/${gameId}`, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/json' }
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.is_favorite) { btn.textContent = '❤️'; btn.classList.add('fav-active'); }
+            else { btn.textContent = '🤍'; btn.classList.remove('fav-active'); }
+        });
+    }
+
+    function showReport(id) { document.getElementById('report-form-' + id).style.display = 'block'; }
+    function hideReport(id) { document.getElementById('report-form-' + id).style.display = 'none'; }
 </script>
 
 <style>
-.detail-wrap { max-width: 860px; margin: 30px auto; padding: 0 20px; }
-.detail-top { display: flex; gap: 30px; align-items: flex-start; margin-bottom: 30px; }
-.detail-cover { width: 260px; height: 200px; object-fit: cover; border-radius: 12px; flex-shrink: 0; box-shadow: 0 4px 16px rgba(0,0,0,0.3); }
-.detail-info { flex: 1; }
-.detail-title { margin: 0 0 10px 0; font-size: 28px; }
-.detail-meta { display: flex; gap: 16px; font-size: 14px; opacity: 0.75; margin-bottom: 10px; }
-.detail-genres { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-.game-genre-pill { padding: 3px 12px; background: rgba(30,144,255,0.15); border: 1px solid rgba(30,144,255,0.3); border-radius: 12px; font-size: 13px; color: #1e90ff; text-decoration: none; transition: background 0.2s; }
-.game-genre-pill:hover { background: rgba(30,144,255,0.3); text-decoration: none; }
-.detail-author { margin: 0 0 20px 0; font-size: 15px; opacity: 0.8; }
-.detail-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.fav-btn { background: none; border: 2px solid #444; border-radius: 8px; padding: 8px 14px; font-size: 20px; cursor: pointer; transition: border-color 0.2s, transform 0.1s; line-height: 1; }
-.fav-btn:hover { border-color: #e63946; transform: scale(1.1); }
-.fav-btn.fav-active { border-color: #e63946; }
-.detail-section { background: var(--card); border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
-.detail-section h3 { margin: 0 0 12px 0; font-size: 17px; }
-.detail-description { margin: 0; line-height: 1.7; white-space: pre-wrap; }
-.version-item { padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.07); }
-.version-item:last-child { border-bottom: none; }
-.version-date { font-size: 12px; opacity: 0.6; margin-left: 10px; }
+    .back-btn { display: inline-block; margin-bottom: 12px; font-size: 13px; opacity: 0.6; color: var(--text); text-decoration: none; transition: opacity 0.2s; }
+    .back-btn:hover { opacity: 1; text-decoration: none; }
+    .detail-wrap { max-width: 860px; margin: 30px auto; padding: 0 20px; }
+    .detail-top { display: flex; gap: 24px; align-items: flex-start; margin-bottom: 20px; background: var(--card); border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .detail-cover-wrap { flex-shrink: 0; width: 220px; }
+    .detail-cover { width: 220px; height: 165px; object-fit: cover; border-radius: 8px; display: block; }
+    .detail-info { flex: 1; min-width: 0; }
+    .detail-title { margin: 0 0 8px 0; font-size: 22px; font-weight: bold; }
+    .rating-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .stars { display: flex; gap: 2px; }
+    .star { font-size: 20px; cursor: pointer; color: #ccc; transition: color 0.15s, transform 0.1s; line-height: 1; user-select: none; }
+    .star.filled, .star.hover { color: #f0a500; }
+    .star:hover { transform: scale(1.2); }
+    .rating-info { font-size: 13px; opacity: 0.7; }
+    .detail-genres { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+    .game-genre-pill { padding: 2px 10px; background: rgba(30,144,255,0.15); border: 1px solid rgba(30,144,255,0.3); border-radius: 10px; font-size: 12px; color: #1e90ff; text-decoration: none; transition: background 0.2s; }
+    .game-genre-pill:hover { background: rgba(30,144,255,0.3); text-decoration: none; }
+    .detail-meta { display: flex; gap: 12px; font-size: 13px; opacity: 0.7; margin-bottom: 8px; }
+    .detail-author { margin: 0 0 14px 0; font-size: 14px; opacity: 0.8; }
+
+    .delete-review-btn {
+        background: rgba(230,57,70,0.1);
+        border: 1px solid rgba(230,57,70,0.4);
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 20px;
+        padding: 4px 10px;
+        line-height: 1;
+        color: #e63946;
+        transition: background 0.2s, border-color 0.2s, transform 0.1s;
+    }
+    .delete-review-btn:hover {
+        background: rgba(230,57,70,0.25);
+        border-color: #e63946;
+        transform: scale(1.1);
+    }
+
+
+    /* Автор */
+    .author-link { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--text); transition: opacity 0.2s; }
+    .author-link:hover { opacity: 0.8; text-decoration: none; }
+    .author-avatar-mini { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; vertical-align: middle; }
+
+    .detail-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .fav-btn { background: none; border: 2px solid #444; border-radius: 8px; padding: 6px 12px; font-size: 18px; cursor: pointer; transition: border-color 0.2s, transform 0.1s; line-height: 1; }
+    .fav-btn:hover { border-color: #e63946; transform: scale(1.1); }
+    .fav-btn.fav-active { border-color: #e63946; }
+    .detail-section { background: var(--card); border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+    .detail-section h3 { margin: 0 0 14px 0; font-size: 16px; }
+    .detail-description { margin: 0; line-height: 1.7; white-space: pre-wrap; font-size: 14px; }
+    .version-item { padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.07); }
+    .version-item:last-child { border-bottom: none; }
+    .version-date { font-size: 12px; opacity: 0.6; margin-left: 10px; }
+    .review-form { margin-bottom: 20px; }
+    .reviews-list { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+    .review-item { padding: 18px; background: var(--bg); border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); }
+    .review-header { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+    .review-avatar { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; transition: opacity 0.2s; display: block; }
+    .review-avatar:hover { opacity: 0.8; }
+    .review-username { font-size: 15px; font-weight: bold; color: var(--text); text-decoration: none; transition: color 0.2s; }
+    .review-username:hover { color: #1e90ff; text-decoration: none; }
+    .review-meta { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .review-date { font-size: 13px; opacity: 0.5; }
+    .review-text { margin: 0; font-size: 15px; line-height: 1.7; white-space: pre-wrap; }
+    .review-actions { display: flex; gap: 6px; align-items: center; }
+    .report-btn { background: none; border: none; cursor: pointer; font-size: 15px; opacity: 0.5; transition: opacity 0.2s; padding: 2px; }
+    .report-btn:hover { opacity: 1; }
+    .report-form { margin-top: 10px; padding: 12px; background: rgba(230,57,70,0.05); border: 1px solid rgba(230,57,70,0.2); border-radius: 8px; }
 </style>
 
 {% endblock %}

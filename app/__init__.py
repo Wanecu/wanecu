@@ -4,6 +4,7 @@ from .extensions import db, login_manager, migrate
 from .auth import auth_bp
 from .games import games_bp
 from .admin import admin_bp
+from .api import api_bp
 
 
 def create_app():
@@ -20,6 +21,13 @@ def create_app():
     app.register_blueprint(auth_bp)
     app.register_blueprint(games_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(api_bp)
+
+    from flask import render_template
+
+    @app.route("/")
+    def landing():
+        return render_template("landing.html")
 
     return app
 

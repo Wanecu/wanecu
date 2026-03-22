@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="admin-wrap">
+
+    <div class="admin-header">
+        <h2>🚩 Жалобы на отзывы</h2>
+        <div class="admin-nav">
+            <a href="{{ url_for('admin.dashboard') }}" class="admin-nav-btn">← Дашборд</a>
+            <a href="{{ url_for('admin.admin_logout') }}" class="admin-nav-btn danger">🚪 Выйти</a>
+        </div>
+    </div>
+
+    <!-- Нерассмотренные -->
+    <div class="admin-section">
+        <div class="section-head">
+            <h3>Нерассмотренные <span style="color:#e63946;">({{ pending|length }})</span></h3>
+        </div>
+
+        {% if pending %}
+        {% for report in pending %}
+        <div class="report-card">
+            <div class="report-meta">
+                <span><strong>{{ report.reporter.username }}</strong> — жалоба на отзыв <strong>{{ report.review.user.username }}</strong></span>
+                <span class="report-date">{{ report.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+            </div>
+            <div class="report-reason">Причина: {{ report.reason or 'не указана' }}</div>
+            <div class="report-text">«{{ report.review.text }}»</div>
+            <div style="font-size:13px;opacity:0.5;margin-bottom:8px;">
+                Игра: <a href="{{ url_for('games.detail', id=report.review.game_id) }}" target="_blank" style="color:#1e90ff;">{{ report.review.game.title }}</a>
+            </div>
+            <div class="report-actions">
+                <form method="POST" action="{{ url_for('admin.report_delete_review', id=report.id) }}">
+                    <button type="submit" class="act-btn delete" onclick="return confirm('Удалить отзыв и закрыть все жалобы?')">🗑 Удалить отзыв</button>
+                </form>
+                <form method="POST" action="{{ url_for('admin.resolve_report', id=report.id) }}">
+                    <button type="submit" class="act-btn ok">✅ Отклонить жалобу</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <p style="opacity:0.5;font-size:14px;">Нет активных жалоб.</p>
+        {% endif %}
+    </div>
+
+    <!-- Рассмотренные -->
+    {% if resolved %}
+    <div class="admin-section">
+        <div class="section-head">
+            <h3>Последние рассмотренные</h3>
+        </div>
+        {% for report in resolved %}
+        <div class="report-card" style="opacity:0.55;">
+            <div class="report-meta">
+                <span><strong>{{ report.reporter.username }}</strong> → <strong>{{ report.review.user.username if report.review else 'удалён' }}</strong></span>
+                <span class="report-date">{{ report.created_at.strftime('%d.%m.%Y') }}</span>
+            </div>
+            <div class="report-reason">{{ report.reason or 'без причины' }}</div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+</div>
+
+<style>
+.admin-wrap { max-width: 1100px; margin: 0 auto; padding: 24px 20px; }
+.admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+.admin-header h2 { margin: 0; }
+.admin-nav { display: flex; gap: 10px; }
+.admin-nav-btn { padding: 8px 16px; background: var(--card); border: 1px solid #444; border-radius: 8px; font-size: 14px; text-decoration: none; color: var(--text); transition: background 0.2s; }
+.admin-nav-btn:hover { background: #1e90ff; color: white; border-color: #1e90ff; text-decoration: none; }
+.admin-nav-btn.danger:hover { background: #e63946; border-color: #e63946; }
+.admin-section { background: var(--card); border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+.section-head { margin-bottom: 16px; }
+.section-head h3 { margin: 0; font-size: 16px; }
+.report-card { padding: 14px; background: var(--bg); border-radius: 10px; border: 1px solid rgba(230,57,70,0.2); margin-bottom: 12px; }
+.report-card:last-child { margin-bottom: 0; }
+.report-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 14px; flex-wrap: wrap; gap: 4px; }
+.report-date { font-size: 12px; opacity: 0.5; }
+.report-reason { font-size: 13px; opacity: 0.7; margin-bottom: 6px; }
+.report-text { font-size: 13px; font-style: italic; opacity: 0.85; margin-bottom: 10px; padding: 8px 12px; background: rgba(255,255,255,0.03); border-radius: 6px; border-left: 3px solid #555; }
+.report-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.act-btn { background: none; border: 1px solid #444; border-radius: 6px; padding: 6px 12px; font-size: 13px; cursor: pointer; color: var(--text); transition: background 0.15s; }
+.act-btn.delete { border-color: #e63946; color: #e63946; }
+.act-btn.delete:hover { background: rgba(230,57,70,0.1); }
+.act-btn.ok { border-color: #28a745; color: #28a745; }
+.act-btn.ok:hover { background: rgba(40,167,69,0.1); }
+</style>
+
+{% endblock %}

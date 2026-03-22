@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="admin-wrap">
+
+    <div class="admin-header">
+        <h2>👨‍💻 Заявки на роль разработчика</h2>
+        <div class="admin-nav">
+            <a href="{{ url_for('admin.dashboard') }}" class="admin-nav-btn">← Дашборд</a>
+            <a href="{{ url_for('admin.admin_logout') }}" class="admin-nav-btn danger">🚪 Выйти</a>
+        </div>
+    </div>
+
+    <!-- Ожидающие -->
+    <div class="admin-section">
+        <div class="section-head">
+            <h3>Ожидают рассмотрения <span style="color:#f0a500;">({{ pending|length }})</span></h3>
+        </div>
+        {% if pending %}
+        {% for req in pending %}
+        <div class="dev-req-card">
+            <div class="dev-req-meta">
+                <div style="display:flex;align-items:center;gap:12px;">
+                    <img src="{{ url_for('static', filename='uploads/images/' + req.user.avatar) }}"
+                         style="width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid #f0a500;">
+                    <div>
+                        <strong style="font-size:15px;">{{ req.user.username }}</strong>
+                        <span style="font-size:12px;opacity:0.5;margin-left:8px;">{{ req.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+                        <div style="font-size:12px;opacity:0.5;">
+                            На сайте с {{ req.user.created_at.strftime('%d.%m.%Y') }} · Игр: {{ req.user.games|length }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <p class="dev-req-reason">{{ req.reason }}</p>
+
+            <!-- Форма одобрения -->
+            <form method="POST" action="{{ url_for('admin.approve_dev_request', id=req.id) }}" style="display:inline-block;margin-right:8px;">
+                <input type="text" name="comment" placeholder="Комментарий (необязательно)"
+                       style="padding:5px 10px;border:1px solid #444;border-radius:6px;background:var(--bg);color:var(--text);font-size:13px;width:220px;margin-bottom:6px;">
+                <br>
+                <button type="submit" class="act-btn ok" style="padding:7px 16px;">✅ Одобрить</button>
+            </form>
+
+            <!-- Форма отклонения -->
+            <form method="POST" action="{{ url_for('admin.reject_dev_request', id=req.id) }}" style="display:inline-block;">
+                <input type="text" name="comment" placeholder="Причина отказа (необязательно)"
+                       style="padding:5px 10px;border:1px solid #444;border-radius:6px;background:var(--bg);color:var(--text);font-size:13px;width:220px;margin-bottom:6px;">
+                <br>
+                <button type="submit" class="act-btn delete" style="padding:7px 16px;" onclick="return confirm('Отклонить заявку?')">❌ Отклонить</button>
+            </form>
+        </div>
+        {% endfor %}
+        {% else %}
+        <p style="opacity:0.5;font-size:14px;">Нет новых заявок.</p>
+        {% endif %}
+    </div>
+
+    <!-- Рассмотренные -->
+    {% if reviewed %}
+    <div class="admin-section">
+        <div class="section-head">
+            <h3>Рассмотренные (последние {{ reviewed|length }})</h3>
+        </div>
+        {% for req in reviewed %}
+        <div class="dev-req-card" style="opacity:0.65;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <img src="{{ url_for('static', filename='uploads/images/' + req.user.avatar) }}"
+                         style="width:32px;height:32px;border-radius:50%;object-fit:cover;">
+                    <strong>{{ req.user.username }}</strong>
+                    <span style="font-size:12px;opacity:0.5;">{{ req.created_at.strftime('%d.%m.%Y') }}</span>
+                </div>
+                <span class="{% if req.status == 'approved' %}badge-ok-text{% else %}badge-reject-text{% endif %}">
+                    {% if req.status == 'approved' %}✅ Одобрено{% else %}❌ Отклонено{% endif %}
+                </span>
+            </div>
+            {% if req.admin_comment %}
+            <p style="font-size:13px;opacity:0.7;margin:8px 0 0 0;">Комментарий: {{ req.admin_comment }}</p>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+</div>
+
+<style>
+.admin-wrap { max-width: 900px; margin: 0 auto; padding: 24px 20px; }
+.admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+.admin-header h2 { margin: 0; }
+.admin-nav { display: flex; gap: 10px; }
+.admin-nav-btn { padding: 8px 16px; background: var(--card); border: 1px solid #444; border-radius: 8px; font-size: 14px; text-decoration: none; color: var(--text); transition: background 0.2s; }
+.admin-nav-btn:hover { background: #1e90ff; color: white; border-color: #1e90ff; text-decoration: none; }
+.admin-nav-btn.danger:hover { background: #e63946; border-color: #e63946; }
+.admin-section { background: var(--card); border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+.section-head { margin-bottom: 16px; }
+.section-head h3 { margin: 0; font-size: 16px; }
+.dev-req-card { padding: 16px; background: var(--bg); border-radius: 10px; border: 1px solid rgba(240,165,0,0.25); margin-bottom: 14px; }
+.dev-req-card:last-child { margin-bottom: 0; }
+.dev-req-meta { margin-bottom: 10px; }
+.dev-req-reason { font-size: 14px; line-height: 1.6; margin: 10px 0 14px 0; padding: 10px 14px; background: rgba(255,255,255,0.03); border-radius: 8px; border-left: 3px solid #f0a500; white-space: pre-wrap; }
+.act-btn { background: none; border: 1px solid #444; border-radius: 6px; padding: 5px 10px; font-size: 13px; cursor: pointer; color: var(--text); transition: background 0.15s; }
+.act-btn.delete { border-color: #e63946; color: #e63946; }
+.act-btn.delete:hover { background: rgba(230,57,70,0.1); }
+.act-btn.ok { border-color: #28a745; color: #28a745; }
+.act-btn.ok:hover { background: rgba(40,167,69,0.1); }
+.badge-ok-text { color: #28a745; font-size: 13px; font-weight: bold; }
+.badge-reject-text { color: #e63946; font-size: 13px; font-weight: bold; }
+</style>
+
+{% endblock %}
